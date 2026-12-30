@@ -5,8 +5,8 @@
 .env
 .env.*
 !.env.example
-gmail_service_account.json
 *service_account*.json
+*credentials*.json
 *.pem
 *.key
 

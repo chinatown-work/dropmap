@@ -320,11 +320,9 @@ HTML;
 }
 
 /* ============================================================
-   发送 — 走 Gmail API（Service Account + Domain-wide Delegation）
-   邮件从 Google 服务器发出，邮件头只有 Google 的 IP，服务器 IP 完全不暴露。
-   依赖：
-     config/gmail_service_account.json  （Service Account 密钥）
-   不需要任何第三方库，纯 PHP + cURL + OpenSSL。
+   Sending
+   Local mode delivers to Mailpit for testing.
+   No production mail provider is included.
    ============================================================ */
 function cw_save_local_mail_preview(string $to, string $html): string {
   $dir = CW_PUBLIC . '/_mail_out';
@@ -359,7 +357,7 @@ function cw_smtp_expect($fp, int $want): bool {
   return $line !== '' && (int)substr($line, 0, 3) === $want;
 }
 
-/** 本地发到 Mailpit（无加密、无账号），不走 Gmail。 */
+/** 本地发到 Mailpit（无加密、无账号）。 */
 function cw_send_email_mailpit(string $to, string $subject, string $html): bool {
   $sender   = env('SMTP_FROM') ?: 'support@example.com';
   $fromName = env('SMTP_FROM_NAME') ?: 'Dropmap';
@@ -409,108 +407,20 @@ function cw_send_email_mailpit(string $to, string $subject, string $html): bool 
   return true;
 }
 
+/**
+ * Send an HTML email. Returns true when the message was handed off.
+ *
+ * Outside local mode this does nothing. Add your own provider here
+ * (SMTP, an email API, etc.) and keep its credentials in config/.env.
+ */
 function cw_send_email(string $to, string $subject, string $html): bool {
   if (defined('CW_IS_LOCAL') && CW_IS_LOCAL) {
     return cw_send_email_mailpit($to, $subject, $html);
   }
 
-  $keyFile  = env('GMAIL_SA_JSON') ?: (CW_CONN . '/gmail_service_account.json');
-  $sender   = env('SMTP_FROM')      ?: 'support@example.com';
-  $fromName = env('SMTP_FROM_NAME') ?: 'Dropmap';
-  $scope    = 'https://www.googleapis.com/auth/gmail.send';
-
-  /* ---- 读取 Service Account 密钥 ---- */
-  if (!is_readable($keyFile)) {
-    error_log('[mail] Gmail service account JSON not found (set GMAIL_SA_JSON); writing local preview');
-    return (bool)cw_save_local_mail_preview($to, $html);
-  }
-  $key = json_decode(file_get_contents($keyFile), true);
-  if (!$key || empty($key['private_key']) || empty($key['client_email'])) {
-    error_log('[mail] invalid service account json');
-    return false;
-  }
-
-  /* ---- 生成 JWT，以 $sender 身份请求 Access Token ---- */
-  $now = time();
-  $header  = base64url_encode(json_encode(['alg'=>'RS256','typ'=>'JWT']));
-  $payload = base64url_encode(json_encode([
-    'iss'   => $key['client_email'],
-    'sub'   => $sender,          // 以这个 Workspace 用户身份发信
-    'scope' => $scope,
-    'aud'   => 'https://oauth2.googleapis.com/token',
-    'iat'   => $now,
-    'exp'   => $now + 3600,
-  ]));
-  $toSign = $header . '.' . $payload;
-  if (!openssl_sign($toSign, $sig, $key['private_key'], 'SHA256')) {
-    error_log('[mail] JWT signing failed');
-    return false;
-  }
-  $jwt = $toSign . '.' . base64url_encode($sig);
-
-  /* ---- 换取 Access Token ---- */
-  $ch = curl_init('https://oauth2.googleapis.com/token');
-  curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_POST           => true,
-    CURLOPT_POSTFIELDS     => http_build_query([
-      'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      'assertion'  => $jwt,
-    ]),
-    CURLOPT_TIMEOUT => 15,
-  ]);
-  if (function_exists('cw_curl_apply_ca')) cw_curl_apply_ca($ch);
-  $resp = json_decode(curl_exec($ch), true);
-  curl_close($ch);
-  if (empty($resp['access_token'])) {
-    error_log('[mail] token error: ' . json_encode($resp));
-    return false;
-  }
-  $token = $resp['access_token'];
-
-  /* ---- 构建 RFC 2822 邮件（Base64url 编码） ---- */
-  $fromEnc = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
-  $subjEnc = '=?UTF-8?B?' . base64_encode($subject)  . '?=';
-  $raw  = "From: {$fromEnc} <{$sender}>\r\n";
-  $raw .= "To: <{$to}>\r\n";
-  $raw .= "Reply-To: {$sender}\r\n";
-  $raw .= "Subject: {$subjEnc}\r\n";
-  $raw .= "MIME-Version: 1.0\r\n";
-  $raw .= "Content-Type: text/html; charset=UTF-8\r\n";
-  $raw .= "Content-Transfer-Encoding: base64\r\n\r\n";
-  $raw .= chunk_split(base64_encode($html));
-  $encoded = base64url_encode($raw);
-
-  /* ---- 调用 Gmail API 发信 ---- */
-  $ch = curl_init('https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
-  curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_POST           => true,
-    CURLOPT_POSTFIELDS     => json_encode(['raw' => $encoded]),
-    CURLOPT_HTTPHEADER     => [
-      'Authorization: Bearer ' . $token,
-      'Content-Type: application/json',
-    ],
-    CURLOPT_TIMEOUT => 20,
-  ]);
-  if (function_exists('cw_curl_apply_ca')) cw_curl_apply_ca($ch);
-  $res  = curl_exec($ch);
-  $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-  $err  = curl_error($ch);
-  curl_close($ch);
-
-  if ($err || $code >= 400) {
-    error_log("[mail] Gmail API error $code $err: $res");
-    return false;
-  }
-  return true;
-}
-
-/* Base64url 编码（JWT 和 Gmail API 要求，不同于普通 Base64） */
-if (!function_exists('base64url_encode')) {
-  function base64url_encode(string $data): string {
-    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
-  }
+  // TODO: implement delivery with your own mail provider.
+  error_log('[mail] no mail provider configured; see cw_send_email() in email_template.php');
+  return false;
 }
 
 /* ============================================================

@@ -87,9 +87,10 @@ location / {
 
 ### Email
 
-- Local mode (`localhost`, `127.0.0.1`, `*.local`, or a path under `/Local Sites/`) sends to an unauthenticated SMTP server such as Mailpit via `SMTP_HOST` and `SMTP_PORT`.
-- Everywhere else, mail goes through the Gmail API using a Google Workspace service account (`GMAIL_SA_JSON`).
-- If no mail server is available, messages are saved under `public/_mail_out/`. Block public access to that folder on a live server.
+Dropmap builds the receipt email but ships without a production mail provider.
+
+- Local mode (`localhost`, `127.0.0.1`, `*.local`, or a path under `/Local Sites/`) sends to an unauthenticated SMTP server such as Mailpit via `SMTP_HOST` and `SMTP_PORT`. If that fails, messages are saved under `public/_mail_out/`.
+- Everywhere else, no email is sent. To deliver mail, implement `cw_send_email()` in `public/email_template.php` with your own provider and keep its credentials in `config/.env`. QR codes are still issued when email is not set up.
 
 Preview the email layout at `/email_template.php`.
 
@@ -107,4 +108,4 @@ sql/schema.sql   empty tables only
 
 ## License
 
-MIT. No customer data, API keys, or lead-gen crawlers are included.
+MIT. No customer data or API keys are included.
