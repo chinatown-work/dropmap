@@ -12,6 +12,8 @@ require_once __DIR__ . '/checkout_fulfill.php';
 $local = defined('CW_IS_LOCAL') && CW_IS_LOCAL;
 $dash_url = '';
 $mail_preview = '';
+// In production the webhook sends the email, so rely on whether mail is set up.
+$mail_on = cw_mail_enabled();
 $session_id = preg_replace('/[^a-zA-Z0-9_]/', '', (string)($_GET['sid'] ?? $_GET['session_id'] ?? ''));
 
 if ($local && $session_id) {
@@ -22,6 +24,7 @@ if ($local && $session_id) {
     $result = cw_fulfill_checkout($conn, $session, $site_url);
     if (!empty($result['dash_url'])) $dash_url = $result['dash_url'];
     if (!empty($result['mail_preview'])) $mail_preview = $result['mail_preview'];
+    if (!empty($result['ok'])) $mail_on = !empty($result['mail_sent']);
   }
 }
 ?>
@@ -65,17 +68,25 @@ if ($local && $session_id) {
            stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
     </div>
     <h1>Payment successful ✓</h1>
-    <?php if ($local): ?>
+    <?php if (!$mail_on): ?>
+    <p class="msg">Thank you. Open your dashboard to see and download your <b>QR code</b>.</p>
+    <?php elseif ($local): ?>
     <p class="msg">Local email goes to <b>Mailpit</b> on this machine, not a real inbox. The QR code has been activated now.</p>
     <?php else: ?>
-    <p class="msg">Thank you. A <b>receipt</b> with your QR code has been sent to your email (check spam too). Stripe will also send a card payment receipt.</p>
+    <p class="msg">Thank you. A <b>receipt</b> with your QR code is on its way to your email (check spam too). Stripe will also send a card payment receipt.</p>
     <?php endif; ?>
 
     <div class="steps">
       <ol style="margin:0;padding-left:20px">
+        <?php if ($mail_on): ?>
         <li>Open the receipt in your email and save or download the QR code</li>
         <li>Send the QR code to your printer and put it in the most visible place on the menu</li>
         <li>When you need the dashboard, use the link in the email steps</li>
+        <?php else: ?>
+        <li>Open your dashboard and download the QR code</li>
+        <li>Send the QR code to your printer and put it in the most visible place on the menu</li>
+        <li>Come back to the dashboard any time to see your results</li>
+        <?php endif; ?>
       </ol>
     </div>
 
@@ -88,7 +99,9 @@ if ($local && $session_id) {
     <?php endif; ?>
 
     <p class="note">
-      <?php if ($local): ?>
+      <?php if (!$mail_on): ?>
+      Need help? Contact support@example.com
+      <?php elseif ($local): ?>
       Locally you can read the receipt in Mailpit; you can also preview the layout at <a href="/email_template.php">/email_template.php</a>.
       <?php else: ?>
       Email usually arrives within a few minutes. If it never shows up, contact support@example.com

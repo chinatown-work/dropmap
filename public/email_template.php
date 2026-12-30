@@ -408,18 +408,30 @@ function cw_send_email_mailpit(string $to, string $subject, string $html): bool 
 }
 
 /**
+ * Whether this install can send email.
+ * Pages only mention receipt emails when this returns true.
+ */
+function cw_mail_enabled(): bool {
+  if (defined('CW_IS_LOCAL') && CW_IS_LOCAL) return true;
+
+  // TODO: return true once cw_send_email() below uses your mail provider.
+  return false;
+}
+
+/**
  * Send an HTML email. Returns true when the message was handed off.
  *
  * Outside local mode this does nothing. Add your own provider here
- * (SMTP, an email API, etc.) and keep its credentials in config/.env.
+ * (SMTP, an email API, etc.), keep its credentials in config/.env,
+ * and return true from cw_mail_enabled().
  */
 function cw_send_email(string $to, string $subject, string $html): bool {
   if (defined('CW_IS_LOCAL') && CW_IS_LOCAL) {
     return cw_send_email_mailpit($to, $subject, $html);
   }
+  if (!cw_mail_enabled()) return false;
 
   // TODO: implement delivery with your own mail provider.
-  error_log('[mail] no mail provider configured; see cw_send_email() in email_template.php');
   return false;
 }
 

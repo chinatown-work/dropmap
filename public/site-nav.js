@@ -127,6 +127,13 @@
   const drawerBg = $('#drawerBg');
   if (drawerBg) drawerBg.addEventListener('click', closeDrawer);
 
+  const loadConfig = () => fetch('/app_config.php').then(r => r.json()).catch(() => ({}));
+  const configReady = loadConfig();
+  configReady.then(cfg => {
+    if (cfg.mail !== true) return;
+    $$('[data-mail-text]').forEach(el => { el.textContent = el.getAttribute('data-mail-text'); });
+  });
+
   const checkoutBtn = $('#checkoutBtn');
   if (checkoutBtn){
     checkoutBtn.addEventListener('click', async ()=>{
@@ -140,7 +147,8 @@
       }));
       let extra = {};
       try {
-        const cfg = await fetch('/app_config.php').then(r => r.json()).catch(() => ({}));
+        let cfg = await configReady;
+        if (!cfg.ok) cfg = await loadConfig();
         if (cfg.billing === 'off') {
           const email = prompt('BILLING is off. Enter the owner email to issue these QR codes:');
           if (!email) {

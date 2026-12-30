@@ -22,6 +22,10 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
   echo json_encode(['ok'=>false,'err'=>'invalid email']); exit;
 }
 
+if (!cw_mail_enabled()) {
+  echo json_encode(['ok'=>false,'err'=>'email unavailable']); exit;
+}
+
 $em   = mysqli_real_escape_string($conn, $email);
 $site = cw_site_url();
 

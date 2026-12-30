@@ -71,16 +71,19 @@ function cw_fulfill_checkout(mysqli $conn, array $session, string $site_url): ar
   $lang = 'en';
   $subject = 'Receipt: your QR code' . (count($codes_for_email) > 1 ? 's' : '') . ' — Dropmap';
 
-  $html = cw_build_email([
-    'email'     => $email,
-    'lang'      => $lang,
-    'dashboard' => $dash_url,
-    'codes'     => $codes_for_email,
-    'paid'      => 20 * max(1, count($codes_for_email)),
-    'paid_at'   => substr($now, 0, 10),
-  ]);
-  $sent = cw_send_email($email, $subject, $html);
-  if (!$sent) error_log('[fulfill] mail failed for ' . $email);
+  $sent = false;
+  if (cw_mail_enabled()) {
+    $html = cw_build_email([
+      'email'     => $email,
+      'lang'      => $lang,
+      'dashboard' => $dash_url,
+      'codes'     => $codes_for_email,
+      'paid'      => 20 * max(1, count($codes_for_email)),
+      'paid_at'   => substr($now, 0, 10),
+    ]);
+    $sent = cw_send_email($email, $subject, $html);
+    if (!$sent) error_log('[fulfill] mail failed for ' . $email);
+  }
 
   return [
     'ok'           => true,

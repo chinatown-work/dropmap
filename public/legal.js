@@ -16,7 +16,7 @@
 <li>Drivers can tap Locate once on the driver page to record which area that bundle of leaflets was dropped in.</li>
 </ul>
 <h3>3. Purchase, activation and refunds</h3>
-<p>Payments are processed by Stripe. After a successful payment the QR code is activated and a login link is sent to the email you entered at checkout. Generating and previewing a QR code is free.</p>
+<p>Payments are processed by Stripe. After a successful payment the QR code is activated and appears on the dashboard. Generating and previewing a QR code is free.</p>
 <p>For a refund, contact support@example.com. Codes that have already been printed and handed out usually cannot be returned to an “unused” state; we handle this case by case. Card details are stored only by Stripe and never enter our database.</p>
 <h3>4. Information you must get right</h3>
 <p>Shop name, shop postcode, delivery radius, destination URL or order phone are entered by you. Please keep them accurate. A wrong number, URL or radius is the buyer’s responsibility. We do not review your menu, and we are not responsible for orders placed with your shop.</p>
@@ -35,7 +35,7 @@
 <p>The operator of this Dropmap instance processes data under UK GDPR. We <b>do not collect the owner’s name, home address or identity documents</b>. Shop name, shop postcode and order phone are public business details, not a private home address.</p>
 <h3>What we actually store</h3>
 <ul>
-<li><b>Owner email:</b> from Stripe checkout and magic-link login, used only to send receipts, activation emails and dashboard access. Not used as a marketing list. We do not collect the owner’s name.</li>
+<li><b>Owner email:</b> entered at checkout and used only to identify your account and, where email is enabled, to send receipts. Not used as a marketing list. We do not collect the owner’s name.</li>
 <li><b>Shop details you enter:</b> shop name, shop postcode, delivery radius, destination URL or order phone. These are public business details, not a home address or private number.</li>
 <li><b>Customer postcode:</b> entered voluntarily, only to check delivery range and for area statistics. We cannot tell a street number or a name from it.</li>
 <li><b>Driver location:</b> GPS is read once when the driver taps Locate (plus the area postcode from reverse lookup), to record which area that bundle was dropped in. No continuous tracking, no following the vehicle.</li>

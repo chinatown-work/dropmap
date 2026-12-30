@@ -32,7 +32,7 @@ a{display:inline-block;background:#0b142b;color:#fff;text-decoration:none;border
   padding:12px 24px;font-weight:700;font-size:15px}</style></head>
 <body><h1>This link is expired or invalid</h1>
 <p>{$msg}</p>
-<a href="{$login}">Send a new login link</a>
+<a href="{$login}">Open dashboard</a>
 </body></html>
 HTML;
   exit;

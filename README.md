@@ -1,5 +1,7 @@
 # Dropmap
 
+**Version 0.1.0** (early release)
+
 Open-source, self-hosted QR tracking for takeaway leaflets.
 
 Print a QR on a menu, log where distributors drop flyers, then watch scans on an owner heatmap. This is an operations tool, not an ads platform.
@@ -90,7 +92,9 @@ location / {
 Dropmap builds the receipt email but ships without a production mail provider.
 
 - Local mode (`localhost`, `127.0.0.1`, `*.local`, or a path under `/Local Sites/`) sends to an unauthenticated SMTP server such as Mailpit via `SMTP_HOST` and `SMTP_PORT`. If that fails, messages are saved under `public/_mail_out/`.
-- Everywhere else, no email is sent. To deliver mail, implement `cw_send_email()` in `public/email_template.php` with your own provider and keep its credentials in `config/.env`. QR codes are still issued when email is not set up.
+- Everywhere else, no email is sent. To deliver mail, edit `public/email_template.php`: implement `cw_send_email()` with your own provider, then return `true` from `cw_mail_enabled()`. Keep credentials in `config/.env`.
+
+QR codes are still issued when email is not set up. Pages mention receipt emails only when `cw_mail_enabled()` returns `true`.
 
 Preview the email layout at `/email_template.php`.
 

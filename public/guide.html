@@ -166,7 +166,7 @@
     <div class="drawer-f">
       <div class="drawer-total"><span class="l">Total</span><span class="v" id="drawerTotal">£0</span></div>
       <button type="button" class="btn btn-gold" id="checkoutBtn" disabled>Checkout</button>
-      <p class="np">Please enter your email at checkout so we can send the receipt, dashboard login link and QR download.</p>
+      <p class="np" data-mail-text="Please enter your email at checkout so we can send you the receipt. You can also download the QR code from the dashboard.">Enter an email at checkout to identify your account. You can download the QR code from the dashboard.</p>
     </div>
   </aside>
 
@@ -275,6 +275,6 @@ function esc(s){
   return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 </script>
-<script src="/site-nav.js?v=20261230"></script>
+<script src="/site-nav.js?v=0.1.0"></script>
 </body>
 </html>
