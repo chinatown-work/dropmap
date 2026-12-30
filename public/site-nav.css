@@ -1,0 +1,98 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap");
+
+/* Logo：Fredoka 700 圆润粗体；DM 与 Dropmap 同一字体，不压缩 */
+.wordmark{display:inline-flex;align-items:center;gap:10px;height:40px;
+  text-decoration:none;color:var(--navy,#0b142b);line-height:1;
+  font-family:'Fredoka',system-ui,sans-serif;font-weight:700}
+.wordmark .cw-word{white-space:nowrap;font-size:17px;letter-spacing:.02em}
+.cw-mark{position:relative;width:40px;height:40px;flex:none;
+  display:grid;place-items:center;border-radius:10px;background:#0b142b;color:#fff}
+.cw-letters{font-family:'Fredoka',system-ui,sans-serif;font-weight:700;
+  font-size:16px;letter-spacing:.04em;line-height:1;transform:translateY(.4px)}
+.cw-mark-dot{display:none;position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;
+  border-radius:50%;background:#16a34a;border:2px solid #fff;pointer-events:none}
+body.is-logged-in .cw-mark-dot{display:block;animation:cw-dot-pulse 2s ease-out infinite}
+@keyframes cw-dot-pulse{
+  0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}
+  70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}
+  100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}
+}
+@media (prefers-reduced-motion:reduce){body.is-logged-in .cw-mark-dot{animation:none}}
+
+/* 顶栏购物篮 + 抽屉（首页 / 后台 / 说明页共用） */
+.nav-in .nav-links a,
+.cart{
+  box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;
+  padding-top:0;padding-bottom:0;line-height:1;border-width:1.5px;border-style:solid}
+.nav-in .nav-links a{border-color:transparent;border-radius:9px;padding-left:12px;padding-right:12px}
+.cart{position:relative;gap:7px;
+  text-decoration:none;font-size:14px;padding-left:14px;padding-right:14px;border-radius:10px;
+  border-color:var(--line-2,#dcdcd6);background:#fff;cursor:pointer;
+  font-family:inherit;color:var(--ink,#14181f);transition:border-color .15s,background .15s;
+  margin-left:8px;flex:none;min-width:72px}
+.cart:hover{border-color:#b9bfcc;background:#faf9f6}
+.cart .n{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.cart .badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;
+  background:var(--gold,#f5b301);color:#3a2c00;font-size:11px;font-weight:700;display:none;
+  align-items:center;justify-content:center;padding:0 5px}
+.cart.has .badge{display:flex}
+
+.mobile-menu .mobile-cart{display:block;width:100%;text-align:left;text-decoration:none;
+  color:var(--ink,#14181f);font-size:16px;font-weight:500;font-family:inherit;
+  padding:14px 22px;border:0;border-top:1px solid var(--line,#e8e8e3);background:#fff;cursor:pointer}
+.mobile-menu .mobile-cart:hover{background:#f4f4f0}
+
+.drawer-bg{position:fixed;inset:0;background:rgba(20,24,31,.35);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer-bg.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:#fff;z-index:90;
+  box-shadow:-8px 0 40px rgba(20,24,31,.16);transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.7,.2,1);
+  display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-h{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line,#e8e8e3)}
+.drawer-h h2{margin:0;font-size:16px;font-weight:700}
+.drawer-h button{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted,#5b6270);line-height:1;padding:0 4px}
+.drawer-body{flex:1;overflow-y:auto;padding:14px 20px}
+.citem{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line,#e8e8e3)}
+.citem img{width:56px;height:56px;flex:none;border:1px solid var(--line,#e8e8e3);border-radius:8px;image-rendering:pixelated}
+.citem .info{flex:1;min-width:0}
+.citem .nm{font-size:14.5px;font-weight:700;margin:0 0 2px}
+.citem .mt{font-size:12px;color:var(--faint,#8b91a0);line-height:1.5;word-break:break-all}
+.citem .rm{background:none;border:none;color:#c0392b;font-size:12px;cursor:pointer;padding:4px 0;font-family:inherit}
+.citem .pr{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.drawer-empty{text-align:center;color:var(--faint,#8b91a0);font-size:14px;padding:50px 20px;line-height:1.7}
+.drawer-empty a{color:var(--navy,#0b142b);font-weight:600}
+.drawer-f{border-top:1px solid var(--line,#e8e8e3);padding:18px 20px}
+.drawer-total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.drawer-total .l{font-size:14px;color:var(--muted,#5b6270)}
+.drawer-total .v{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.drawer-f .btn{width:100%;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;border:1px solid transparent;
+  border-radius:11px;padding:13px 30px}
+.drawer-f .btn-gold{background:var(--gold,#f5b301);color:#3a2c00}
+.drawer-f .btn-gold:hover{filter:brightness(1.04)}
+.drawer-f .btn:disabled{opacity:.5;cursor:default}
+.drawer-f .np{margin:12px 0 0;font-size:11.5px;color:var(--faint,#8b91a0);line-height:1.6;text-align:center}
+
+/* 后台示例（demo / 金）↔ 我的后台（live / 海军蓝）：颜色 + emoji，避免只靠红绿 */
+.nav-links a.nav-dash{
+  display:inline-flex;align-items:center;gap:5px;font-weight:700;
+  height:40px;padding:0 12px;border-radius:9px}
+.nav-links a.nav-dash-demo{
+  color:#7a4e00;background:#fff4d6;border-color:#efc86a}
+.nav-links a.nav-dash-demo:hover,
+.nav-links a.nav-dash-demo.active{
+  color:#5c3a00;background:#ffe7a3;border-color:#e0b84a}
+.nav-links a.nav-dash-live,
+.nav-links a.nav-dash-live:hover,
+.nav-links a.nav-dash-live.active{
+  color:#fff;background:#16a34a;border-color:#16a34a}
+.nav-links a.nav-dash-live:hover{background:#15803d;border-color:#15803d}
+
+.mobile-menu a.nav-dash{font-weight:700}
+.mobile-menu a.nav-dash-demo{color:#7a4e00;background:#fff8e8}
+.mobile-menu a.nav-dash-live{color:#15803d;background:#e8f8ee}
+
+@media (max-width:720px){
+  .cart{margin-left:auto}
+}
+
+body.is-embed .drawer, body.is-embed .drawer-bg{display:none !important}

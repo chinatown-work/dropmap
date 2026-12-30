@@ -1,0 +1,14 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# Keep these short-link shapes stable: /s/ /d/ /a/
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^d/([a-z0-9]+)/?$ /d.php?_t=$1 [L,QSA]
+RewriteRule ^s/([A-Za-z0-9\-]+)/?$ /s.php?_c=$1 [L,QSA]
+RewriteRule ^a/([a-f0-9]+)/?$ /a.php?t=$1 [L,QSA]
+
+# Local panel "WP Admin" button → operator console
+RewriteCond %{HTTP_HOST} ^drop-map\.local$ [NC]
+RewriteRule ^wp-admin(/.*)?$ /admin/index.php [R=302,L]
+</IfModule>

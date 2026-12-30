@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drop log · Dropmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#14181f; --muted:#5b6270; --faint:#8b91a0;
+    --line:#e7e7e3; --line-2:#dcdcd6; --navy:#0b142b; --navy-2:#182a56; --gold:#f5b301;
+    --field:#fbfbf9; --ok:#1f9d63; --ok-bg:#eef8f2; --warn:#b3341f; --warn-bg:#fdf1ee;
+    --sans:'Inter','PingFang SC','Microsoft YaHei','Hiragino Sans GB','Noto Sans CJK SC',system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    min-height:100%;display:flex;flex-direction:column;align-items:center;padding:20px 18px 34px}
+  ::selection{background:rgba(245,179,1,.25)}
+
+  /* 语言切换 */
+  .langbar{width:100%;max-width:420px;display:flex;justify-content:flex-end;margin-bottom:12px}
+  .langsw{display:inline-flex;background:#fff;border:1px solid var(--line-2);border-radius:999px;padding:3px;gap:2px}
+  .langsw button{font-family:inherit;font-size:12.5px;font-weight:600;border:none;background:none;
+    color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .langsw button.on{background:var(--navy);color:#fff}
+
+  .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:26px 22px;box-shadow:0 12px 44px rgba(20,24,31,.07)}
+
+  /* 店铺信息 */
+  .shopbar{text-align:center;padding:0 0 18px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+  .shopbar .nm{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.3;margin:0}
+  .shopbar .pc{display:inline-block;margin-top:7px;font-size:13px;font-weight:600;letter-spacing:.04em;
+    color:var(--muted);background:var(--field);border:1px solid var(--line-2);border-radius:999px;padding:4px 12px}
+
+  h1{font-size:17px;font-weight:700;margin:0 0 7px}
+  .sub{font-size:13.5px;color:var(--muted);line-height:1.55;margin:0 0 20px}
+
+  .locbtn{width:100%;height:56px;font-family:inherit;font-size:16px;font-weight:600;color:#fff;
+    background:var(--navy);border:none;border-radius:14px;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;gap:9px;transition:background .15s,box-shadow .15s,transform .05s}
+  .locbtn:hover{background:var(--navy-2);box-shadow:0 6px 18px rgba(11,20,43,.18)}
+  .locbtn:active{transform:translateY(1px)}
+  .locbtn:disabled{opacity:.65;cursor:default}
+  .locbtn svg{width:19px;height:19px}
+  :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+
+  .result{margin-top:14px;border-radius:14px;display:none}
+  .result.show{display:block;animation:rise .3s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .result.ok{background:var(--ok-bg);border:1px solid #cfe9db;padding:16px}
+  .result.fail{background:var(--warn-bg);border:1px solid #f3cfc6;padding:16px}
+  .r-top{display:flex;align-items:center;gap:9px}
+  .r-tick{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center}
+  .result.ok .r-tick{background:rgba(31,157,99,.16);color:var(--ok)}
+  .result.fail .r-tick{background:rgba(179,52,31,.14);color:var(--warn)}
+  .r-tick svg{width:15px;height:15px}
+  .r-label{font-size:12px;color:var(--muted);font-weight:600}
+  .result.fail .r-label{color:#7c2417}
+  .r-pc{font-family:var(--mono);font-size:22px;font-weight:600;margin:8px 0 2px}
+  .r-area{font-size:13px;color:var(--muted)}
+  .r-acc{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:6px}
+  .r-again{margin-top:10px;display:inline-block;font-size:12.5px;font-weight:600;color:var(--navy);cursor:pointer}
+  .r-again:hover{text-decoration:underline}
+  .r-failmsg{font-size:13.5px;line-height:1.55;color:#7c2417;margin:2px 0 0}
+
+  .manual{margin-top:14px;display:none}
+  .manual.show{display:block}
+  .field{margin-top:16px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 8px}
+  input[type=text],input[type=number]{width:100%;height:52px;font-size:16px;font-family:inherit;color:var(--ink);
+    background:var(--field);border:1px solid var(--line-2);border-radius:13px;padding:0 16px;outline:none;
+    transition:border-color .15s,box-shadow .15s,background .15s}
+  input[type=text]{text-transform:uppercase}
+  input::placeholder{color:var(--faint);text-transform:none}
+  input:focus{background:#fff;border-color:var(--navy);box-shadow:0 2px 12px rgba(20,24,31,.08)}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  .err{display:none;margin:10px 2px 0;font-size:13px;color:var(--warn)}
+  .err.show{display:block}
+  .hint{margin:12px 2px 0;font-size:12.5px;color:var(--faint);line-height:1.55}
+
+  .submit{width:100%;margin-top:20px;height:54px;font-family:inherit;font-size:16px;font-weight:600;color:#fff;
+    background:var(--navy);border:none;border-radius:14px;cursor:pointer;transition:background .15s,box-shadow .15s,transform .05s}
+  .submit:hover{background:var(--navy-2);box-shadow:0 6px 18px rgba(11,20,43,.18)}
+  .submit:active{transform:translateY(1px)}
+
+  /* 确认弹窗 */
+  .modal-bg{position:fixed;inset:0;background:rgba(20,24,31,.42);z-index:80;display:none;
+    align-items:center;justify-content:center;padding:22px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:18px;padding:24px 22px;width:100%;max-width:340px;
+    box-shadow:0 20px 60px rgba(20,24,31,.28);text-align:center;animation:rise .25s cubic-bezier(.2,.7,.2,1) both}
+  .modal h2{font-size:16px;margin:0 0 14px;font-weight:700}
+  .modal .box{background:var(--field);border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:8px}
+  .modal .box .z{font-family:var(--mono);font-size:20px;font-weight:700}
+  .modal .box .a{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .modal .box .c{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:12px;font-variant-numeric:tabular-nums}
+  .modal .box .cl{font-size:12px;color:var(--muted);margin-top:2px}
+  .modal .btns{display:flex;gap:9px;margin-top:16px}
+  .modal .btns button{flex:1;height:48px;font-family:inherit;font-size:15px;font-weight:600;
+    border-radius:12px;cursor:pointer;border:1px solid transparent}
+  .modal .no{background:#fff;border-color:var(--line-2);color:var(--ink)}
+  .modal .no:hover{background:#f6f6f2}
+  .modal .yes{background:var(--ok);color:#fff}
+  .modal .yes:hover{filter:brightness(1.05)}
+
+  /* 今日记录 */
+  .log{width:100%;max-width:420px;margin-top:16px;background:#fff;border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;display:none}
+  .log.show{display:block}
+  .log-h{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:14px 18px;border-bottom:1px solid var(--line)}
+  .log-h .t{font-size:14px;font-weight:700}
+  .log-h .n{font-size:12px;color:var(--faint);font-family:var(--mono)}
+  .li{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid #f2f2ef}
+  .li:last-child{border-bottom:none}
+  .li .z{font-family:var(--mono);font-size:14px;font-weight:700;flex:none;min-width:60px}
+  .li .m{font-size:11.5px;color:var(--faint);margin-top:2px}
+  .li .info{flex:1;min-width:0}
+  .li .c{font-family:var(--mono);font-size:15px;font-weight:700;flex:none}
+  .li .ed{background:none;border:1px solid var(--line-2);border-radius:8px;color:var(--navy);
+    font-family:inherit;font-size:12px;font-weight:600;padding:6px 11px;cursor:pointer;flex:none}
+  .li .ed:hover{background:#f6f6f2}
+  .li .ed:disabled{opacity:.4;cursor:default}
+  .log-f{padding:11px 18px;font-size:11.5px;color:var(--faint);line-height:1.55;background:var(--field)}
+
+  .done{display:none;text-align:center;padding:6px 0}
+  .done.show{display:block;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+  .done .big{width:56px;height:56px;margin:6px auto 14px;border-radius:50%;background:rgba(31,157,99,.14);
+    display:grid;place-items:center}
+  .done .big svg{width:28px;height:28px;color:var(--ok)}
+  .done h2{font-size:19px;margin:0 0 6px;font-weight:700}
+  .done .rec{font-size:14px;color:var(--muted);line-height:1.6;margin:0 0 20px}
+  .done .rec b{color:var(--ink)}
+  .done .next{width:100%;height:50px;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink);
+    background:#fff;border:1px solid var(--line-2);border-radius:13px;cursor:pointer}
+  .done .next:hover{background:#f6f6f2}
+
+  .spinner{width:19px;height:19px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;
+    border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .privacy{margin:20px auto 0;max-width:420px;font-size:11.5px;line-height:1.65;color:var(--faint);text-align:center}
+  .credit{margin-top:10px;font-size:11px;color:var(--faint);text-align:center}
+  .demo-flag{display:none;width:100%;max-width:420px;margin:0 0 14px;padding:11px 14px;
+    background:#fdf1ee;border:1.5px solid #f3cfc6;border-radius:12px;color:#b3341f;
+    font-size:13.5px;font-weight:700;text-align:center;line-height:1.5}
+  body.is-demo .demo-flag{display:block}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+  <div class="demo-flag">This page is a preview only and will not write to your heatmap.</div>
+
+  <div class="langbar">
+    <div class="langsw">
+      <button id="btnZh">中文</button>
+      <button id="btnEn" class="on">English</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shopbar">
+      <p class="nm" id="shopName">—</p>
+      <span class="pc" id="shopPc">—</span>
+    </div>
+
+    <div id="form">
+      <h1 data-t="title">Drop log</h1>
+      <p class="sub" data-t="sub">When you arrive in an area, tap Locate to record where you are. After finishing the area, enter how many leaflets you delivered and submit.</p>
+
+      <button class="locbtn" id="locBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <span data-t="locate">Locate</span>
+      </button>
+
+      <div class="result" id="result">
+        <div id="resOk" style="display:none">
+          <div class="r-top">
+            <span class="r-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+            <span class="r-label" data-t="located">Your area has been located</span>
+          </div>
+          <div class="r-pc" id="rPc">—</div>
+          <div class="r-area" id="rArea">—</div>
+          <div class="r-acc" id="rAcc"></div>
+          <span class="r-again" id="rAgain" data-t="relocate">Locate again</span>
+        </div>
+        <div id="resFail" style="display:none">
+          <div class="r-top">
+            <span class="r-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+            <span class="r-label" data-t="failed">Location failed</span>
+          </div>
+          <p class="r-failmsg" data-t="failmsg">Sorry, we could not get your location. Please turn on location services and try again, or enter your postcode manually below.</p>
+        </div>
+      </div>
+
+      <div class="manual" id="manual">
+        <div class="field">
+          <label for="mPc" data-t="manualLabel">Enter the postcode of your area</label>
+          <input id="mPc" type="text" autocomplete="off" spellcheck="false" placeholder="SW1A 1AA">
+          <div class="err" id="mErr" data-t="pcErr">Please enter a valid postcode, e.g. SW1A 1AA</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="count" data-t="countLabel">How many leaflets did you deliver here?</label>
+        <input id="count" type="number" inputmode="numeric" min="1" step="10" placeholder="200">
+        <div class="err" id="cErr" data-t="countErr">Please enter the number of leaflets</div>
+        <p class="hint" data-t="hint">Please enter the number only after you have finished delivering in this area, so the record is accurate.</p>
+      </div>
+
+      <button class="submit" id="submitBtn" data-t="submit">Submit delivery record</button>
+    </div>
+
+    <div class="done" id="done">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h2 data-t="doneTitle">Recorded</h2>
+      <p class="rec" id="doneRec">—</p>
+      <button class="next" id="nextBtn" data-t="next">Record another area</button>
+    </div>
+  </div>
+
+  <!-- 今日记录 -->
+  <div class="log" id="logCard">
+    <div class="log-h">
+      <span class="t" data-t="logTitle">Today's records</span>
+      <span class="n" id="logTotal">—</span>
+    </div>
+    <div id="logRows"></div>
+    <div class="log-f" data-t="logFoot">Records can be edited on the same day. They lock automatically at 00:00 UTC — contact the shop owner for later corrections.</div>
+  </div>
+
+  <p class="privacy" data-t="privacy">This page reads your location only once, when you tap Locate, to record the delivery area. It does not track you continuously.</p>
+  <p class="credit" data-t="credit">Delivery logging provided by the operator of this Dropmap instance</p>
+
+  <!-- 确认弹窗 -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2 data-t="confirmTitle">Please confirm</h2>
+      <div class="box">
+        <div class="z" id="cfZone">—</div>
+        <div class="a" id="cfArea">—</div>
+        <div class="c" id="cfCount">—</div>
+        <div class="cl" data-t="sheets">leaflets</div>
+      </div>
+      <div class="btns">
+        <button class="no" id="cfNo" data-t="cancel">Go back</button>
+        <button class="yes" id="cfYes" data-t="confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   司机投放记账页（中英双语，纯前端原型）
+   - 点「定位」用手机 GPS 取坐标，反查最近真实 postcode
+   - 递交前弹确认，防手抖输错
+   - 今日记录可编辑；UTC 00:00 后锁定（当日有效）
+   注意：GPS 需 HTTPS 才可靠，本地 file:// 打开可能失败（会给手动输入兜底）
+   URL 参数：?shop=店名 &pc=店铺postcode &c=活动ID
+   ============================================================ */
+
+const P=new URLSearchParams(location.search);
+const CONFIG={
+  shop  : P.get('shop') || 'High Street Takeaway',
+  shopPc: (P.get('pc') || 'SW1A 1AA').toUpperCase(),
+  campaign: P.get('c') || null,
+  driverToken: P.get('dt') || null,
+  demo: P.get('demo') === '1'
+};
+if (CONFIG.demo) document.body.classList.add('is-demo');
+
+/* ---------- 文案 ---------- */
+const I18N={
+  zh:{
+    title:'投放记账', sub:'到达一个派发区域后，先点定位记录你所在的区，派发完这一区再填张数递交。',
+    locate:'定位', locating:'定位中…', located:'已定位到你所在的区域', relocate:'重新定位',
+    failed:'定位失败', failmsg:'很抱歉，定位失败。请打开手机定位后重试，或在下面手动输入 postcode。',
+    manualLabel:'手动输入你所在区域的 postcode', pcErr:'请输入有效的 postcode，例如 SW1A 1AA',
+    countLabel:'这个区域投放了多少张？', countErr:'请输入投放的张数',
+    hint:'请在一个区域派发完毕后再填张数，以便准确反映实际派发数量。',
+    submit:'递交派发记录', doneTitle:'已记录', next:'记录下一个区域',
+    confirmTitle:'请确认派发记录', sheets:'张传单', cancel:'返回修改', confirm:'确认递交',
+    logTitle:'今日派发记录', logFoot:'记录当日有效，可随时修改。UTC 00:00 后自动锁定，如需更正请联系店主。',
+    privacy:'本页仅在你点击「定位」时读取一次位置，用于记录派发区域。不会持续追踪你的位置。',
+    credit:'派发记录系统由本 Dropmap 实例的运营方提供',
+    edit:'修改', save:'保存', locked:'已锁定', gps:'GPS 定位', manual:'手动输入',
+    total:'共 {n} 张', coordsOnly:'坐标已记录', noMatch:'未能匹配 postcode', accuracy:'精度'
+  },
+  en:{
+    title:'Delivery log', sub:'When you arrive in an area, tap Locate to record where you are. After finishing the area, enter how many leaflets you delivered and submit.',
+    locate:'Locate', locating:'Locating…', located:'Your area has been located', relocate:'Locate again',
+    failed:'Location failed', failmsg:'Sorry, we could not get your location. Please turn on location services and try again, or enter your postcode manually below.',
+    manualLabel:'Enter the postcode of your area', pcErr:'Please enter a valid postcode, e.g. SW1A 1AA',
+    countLabel:'How many leaflets did you deliver here?', countErr:'Please enter the number of leaflets',
+    hint:'Please enter the number only after you have finished delivering in this area, so the record is accurate.',
+    submit:'Submit delivery record', doneTitle:'Recorded', next:'Record another area',
+    confirmTitle:'Please confirm', sheets:'leaflets', cancel:'Go back', confirm:'Confirm',
+    logTitle:"Today's records", logFoot:'Records can be edited on the same day. They lock automatically at 00:00 UTC — contact the shop owner for later corrections.',
+    privacy:'This page reads your location only once, when you tap Locate, to record the delivery area. It does not track you continuously.',
+    credit:'Delivery logging provided by the operator of this Dropmap instance',
+    edit:'Edit', save:'Save', locked:'Locked', gps:'GPS', manual:'Manual',
+    total:'{n} leaflets', coordsOnly:'Coordinates recorded', noMatch:'no postcode match', accuracy:'accuracy'
+  }
+};
+let LANG='en';
+const t=k=>I18N[LANG][k]||k;
+
+function applyLang(){
+  document.documentElement.lang = LANG==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent=t(el.dataset.t); });
+  $('#btnZh').classList.toggle('on',LANG==='zh');
+  $('#btnEn').classList.toggle('on',LANG==='en');
+  renderLog();
+}
+
+/* ---------- 工具 ---------- */
+const $=s=>document.querySelector(s);
+const locBtn=$('#locBtn'),result=$('#result'),resOk=$('#resOk'),resFail=$('#resFail'),
+      manual=$('#manual'),mPc=$('#mPc'),mErr=$('#mErr'),
+      count=$('#count'),cErr=$('#cErr'),submitBtn=$('#submitBtn'),
+      form=$('#form'),done=$('#done'),doneRec=$('#doneRec');
+
+$('#shopName').textContent=CONFIG.shop;
+$('#shopPc').textContent=CONFIG.shopPc;
+
+let loc=null;        // 当前定位结果
+let records=[];      // 今日记录（生产环境从后台读取当日数据）
+let editingId=null;  // 正在修改的记录 id
+
+function normPostcode(v){
+  const s=(v||'').toUpperCase().replace(/\s+/g,'');
+  const m=s.match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+  return m? m[1]+' '+m[2] : null;
+}
+/* UTC 当天字符串，用于判断记录是否仍可编辑 */
+const utcDay=()=>new Date().toISOString().slice(0,10);
+
+async function reverseGeocode(lat,lng){
+  try{
+    const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),5000);
+    const res=await fetch(`https://api.postcodes.io/postcodes?lon=${lng}&lat=${lat}&limit=1&radius=2000`,{signal:ctrl.signal});
+    clearTimeout(to);
+    const j=await res.json();
+    if(res.ok&&Array.isArray(j.result)&&j.result.length){
+      const r=j.result[0];
+      return {postcode:r.postcode, area:[r.admin_ward,r.admin_district].filter(Boolean).join(', '),
+              lat:r.latitude, lng:r.longitude};
+    }
+    return null;
+  }catch(e){ return null; }
+}
+async function geocode(postcode){
+  try{
+    const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),5000);
+    const res=await fetch('https://api.postcodes.io/postcodes/'+encodeURIComponent(postcode.replace(/\s+/g,'')),{signal:ctrl.signal});
+    clearTimeout(to);
+    const j=await res.json();
+    if(res.ok&&j.result&&j.result.latitude!=null)
+      return {area:[j.result.admin_ward,j.result.admin_district].filter(Boolean).join(', '),
+              lat:j.result.latitude, lng:j.result.longitude};
+    return null;
+  }catch(e){ return null; }
+}
+
+/* ---------- 定位 ---------- */
+function showOk(o,accuracy){
+  loc={source:'gps',postcode:o.postcode,area:o.area,lat:o.lat,lng:o.lng,accuracy};
+  $('#rPc').textContent=o.postcode||t('coordsOnly');
+  $('#rArea').textContent=o.area||`${o.lat.toFixed(4)}, ${o.lng.toFixed(4)}`;
+  $('#rAcc').textContent=accuracy!=null? `${t('accuracy')} ±${Math.round(accuracy)} m` : '';
+  resFail.style.display='none'; resOk.style.display='block'; result.className='result ok show';
+  manual.classList.remove('show');
+}
+function showCoordsOnly(lat,lng,accuracy){
+  loc={source:'gps',postcode:null,area:null,lat,lng,accuracy};
+  $('#rPc').textContent=t('coordsOnly');
+  $('#rArea').textContent=`${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+  $('#rAcc').textContent=accuracy!=null? `${t('accuracy')} ±${Math.round(accuracy)} m · ${t('noMatch')}` : '';
+  resFail.style.display='none'; resOk.style.display='block'; result.className='result ok show';
+  manual.classList.remove('show');
+}
+function showFail(){
+  loc=null;
+  resOk.style.display='none'; resFail.style.display='block'; result.className='result fail show';
+  manual.classList.add('show');
+}
+async function locate(){
+  if(!('geolocation' in navigator)){ showFail(); return; }
+  locBtn.disabled=true; const html=locBtn.innerHTML;
+  locBtn.innerHTML='<span class="spinner"></span> '+t('locating');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:lat,longitude:lng,accuracy}=pos.coords;
+    const o=await reverseGeocode(lat,lng);
+    if(o) showOk(o,accuracy); else showCoordsOnly(lat,lng,accuracy);
+    locBtn.disabled=false; locBtn.innerHTML=html;
+  },()=>{
+    showFail(); locBtn.disabled=false; locBtn.innerHTML=html;
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+}
+locBtn.addEventListener('click',locate);
+$('#rAgain').addEventListener('click',locate);
+mPc.addEventListener('input',()=>mErr.classList.remove('show'));
+count.addEventListener('input',()=>cErr.classList.remove('show'));
+
+/* ---------- 递交（先确认） ---------- */
+let pending=null;
+async function askConfirm(){
+  let rec=null;
+  if(loc){ rec={...loc}; }
+  else{
+    const p=normPostcode(mPc.value);
+    if(!p){ mErr.classList.add('show'); mPc.focus(); return; }
+    mErr.classList.remove('show');
+    const g=await geocode(p);
+    rec={source:'manual',postcode:p,area:g?g.area:null,lat:g?g.lat:null,lng:g?g.lng:null,accuracy:null};
+  }
+  const n=parseInt(count.value,10);
+  if(!n||n<1){ cErr.classList.add('show'); count.focus(); return; }
+  cErr.classList.remove('show');
+
+  pending={rec,n};
+  $('#cfZone').textContent=rec.postcode || (rec.lat!=null? `${rec.lat.toFixed(4)}, ${rec.lng.toFixed(4)}` : '—');
+  $('#cfArea').textContent=rec.area||'';
+  $('#cfCount').textContent=n.toLocaleString('en-GB');
+  $('#modalBg').classList.add('show');
+}
+submitBtn.addEventListener('click',askConfirm);
+$('#cfNo').addEventListener('click',()=>{ $('#modalBg').classList.remove('show'); pending=null; });
+$('#cfYes').addEventListener('click', async ()=>{
+  if(!pending) return;
+  const {rec,n}=pending;
+  $('#modalBg').classList.remove('show');
+
+  /* ---- POST 到后台 ---- */
+  const payload = {
+    token   : CONFIG.driverToken || '',
+    postcode: rec.postcode || '',
+    lat     : rec.lat,
+    lng     : rec.lng,
+    source  : rec.source || 'manual',
+    count   : n,
+    date    : utcDay(),
+    time    : new Date().toISOString().slice(11,16),
+  };
+  if(editingId && typeof editingId === 'number' && editingId > 0){
+    payload.drop_id = editingId;   // 更新已有记录
+  }
+
+  let apiOk = false, newDropId = null;
+  if (CONFIG.demo) {
+    apiOk = true;
+  } else {
+    try{
+      const res = await fetch('/driver_api.php',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      apiOk = data.ok; newDropId = data.drop_id || null;
+    }catch(e){ console.warn('[driver_api]', e); }
+  }
+
+  /* 本地记录（无论 API 成功与否都保存，方便查看） */
+  if(editingId){
+    const r=records.find(x=>x.id===editingId);
+    if(r){ r.count=n; r.postcode=rec.postcode; r.area=rec.area; r.source=rec.source; }
+    editingId=null;
+  }else{
+    const localId = newDropId || Date.now();
+    records.push({id:localId, drop_id:newDropId, day:utcDay(), postcode:rec.postcode,
+      area:rec.area, lat:rec.lat, lng:rec.lng, source:rec.source, count:n,
+      time:new Date().toISOString().slice(11,16)});
+  }
+
+  const where=rec.postcode||(rec.lat!=null?`${rec.lat.toFixed(4)},${rec.lng.toFixed(4)}`:'—');
+  doneRec.innerHTML=`<b>${where}</b>${rec.area?' · '+rec.area:''}<br>`+
+    t('total').replace('{n}','<b>'+n.toLocaleString('en-GB')+'</b>')+
+    ` · ${rec.source==='gps'?t('gps'):t('manual')}`+
+    (apiOk?' ✓':' <span style="color:#b3341f">(offline, not synced)</span>');
+  form.style.display='none'; done.classList.add('show');
+  renderLog();
+  pending=null;
+});
+
+/* ---------- 记录下一个区域 ---------- */
+$('#nextBtn').addEventListener('click',()=>{
+  loc=null; editingId=null;
+  result.className='result'; resOk.style.display='none'; resFail.style.display='none';
+  manual.classList.remove('show'); mPc.value=''; count.value='';
+  mErr.classList.remove('show'); cErr.classList.remove('show');
+  done.classList.remove('show'); form.style.display='';
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------- 今日记录列表 ---------- */
+function renderLog(){
+  const card=$('#logCard'), box=$('#logRows');
+  if(!records.length){ card.classList.remove('show'); return; }
+  card.classList.add('show');
+  const today=utcDay();
+  const tot=records.reduce((s,r)=>s+r.count,0);
+  $('#logTotal').textContent=t('total').replace('{n}',tot.toLocaleString('en-GB'));
+  box.innerHTML='';
+  records.slice().reverse().forEach(r=>{
+    const editable = r.day===today;      // 当日有效；UTC 0 点后锁定
+    const el=document.createElement('div'); el.className='li';
+    el.innerHTML=`<div class="info">
+        <div class="z">${r.postcode || (r.lat!=null? r.lat.toFixed(3)+','+r.lng.toFixed(3) : '—')}</div>
+        <div class="m">${r.time} · ${r.source==='gps'?t('gps'):t('manual')}${r.area?' · '+r.area:''}</div>
+      </div>
+      <span class="c">${r.count.toLocaleString('en-GB')}</span>
+      <button class="ed" ${editable?'':'disabled'}>${editable?t('edit'):t('locked')}</button>`;
+    el.querySelector('.ed').addEventListener('click',()=>{
+      if(!editable) return;
+      editingId = r.drop_id || r.id;
+      // 回填到表单，让司机改数字
+      loc={source:r.source,postcode:r.postcode,area:r.area,lat:r.lat,lng:r.lng,accuracy:null};
+      $('#rPc').textContent=r.postcode||t('coordsOnly');
+      $('#rArea').textContent=r.area||'';
+      $('#rAcc').textContent='';
+      resFail.style.display='none'; resOk.style.display='block'; result.className='result ok show';
+      manual.classList.remove('show');
+      count.value=r.count;
+      done.classList.remove('show'); form.style.display='';
+      count.focus(); count.select();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+    box.appendChild(el);
+  });
+}
+
+/* ---------- 语言切换 ---------- */
+$('#btnZh').addEventListener('click',()=>{LANG='zh';applyLang();});
+$('#btnEn').addEventListener('click',()=>{LANG='en';applyLang();});
+
+/* ---------- 页面加载：从服务器读取当日记录 ---------- */
+async function loadRecords(){
+  if(CONFIG.demo || !CONFIG.driverToken) return;
+  try{
+    const resp = await fetch('/driver_api.php?token=' + encodeURIComponent(CONFIG.driverToken));
+    if(!resp.ok) return;
+    const data = await resp.json();
+    if(data.ok && Array.isArray(data.records)){
+      records = data.records.map(r => ({
+        id: r.drop_id, drop_id: r.drop_id, day: r.day,
+        postcode: r.postcode, area: r.sec || '',
+        lat: r.lat, lng: r.lng, source: r.source,
+        count: r.count, time: r.time
+      }));
+      renderLog();
+    }
+  }catch(e){ console.warn('[driver] load failed', e); }
+}
+
+applyLang();
+loadRecords();
+</script>
+</body>
+</html>

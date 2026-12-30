@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drop results · Dropmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site-nav.css?v=20260912f">
+<style>
+  :root{
+    --bg:#ffffff;
+    --ink:#14181f;
+    --muted:#5b6270;
+    --faint:#8b91a0;
+    --line:#e4e4e0;
+    --line-2:#d6d6d0;
+    --navy:#0b142b;
+    --gold:#f5b301;
+    --hot:#d92b2b;        /* 高于平均 —— 红 */
+    --cold:#2456c7;       /* 低于平均 —— 蓝 */
+    --none:#9aa0ab;       /* 无点击 —— 灰 */
+    --sans:'Inter','PingFang SC','Microsoft YaHei','Hiragino Sans GB','Noto Sans CJK SC',system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100vh}
+  .wrap{max-width:var(--maxw);width:100%;margin:0 auto;padding:20px 22px 28px;flex:1}
+
+  /* ── 与主页共用的顶栏 ── */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);
+    backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:16px;padding:14px 22px}
+  .nav-links{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .nav-links a{text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;
+    padding:8px 12px;border-radius:8px;transition:color .15s,background .15s}
+  .nav-links a:hover{color:var(--ink);background:#f4f4f0}
+  .nav-links a.active{color:var(--ink)}
+  .hamburger{display:none;width:40px;height:40px;border:1px solid var(--line-2);background:#fff;
+    border-radius:9px;cursor:pointer;align-items:center;justify-content:center;padding:0;margin-left:8px}
+  .hamburger span,.hamburger span::before,.hamburger span::after{content:"";display:block;width:18px;height:2px;
+    background:var(--ink);border-radius:2px;position:relative;transition:transform .2s,opacity .2s}
+  .hamburger span::before{position:absolute;top:-6px} .hamburger span::after{position:absolute;top:6px}
+  .hamburger[aria-expanded="true"] span{background:transparent}
+  .hamburger[aria-expanded="true"] span::before{transform:translateY(6px) rotate(45deg)}
+  .hamburger[aria-expanded="true"] span::after{transform:translateY(-6px) rotate(-45deg)}
+  .mobile-menu{display:none;border-bottom:1px solid var(--line);background:#fff}
+  .mobile-menu.open{display:block}
+  .mobile-menu a{display:block;text-decoration:none;color:var(--ink);font-size:16px;font-weight:500;
+    padding:14px 22px;border-top:1px solid var(--line)}
+  .mobile-menu a:first-child{border-top:none}
+  .impersonate-bar{display:none;background:#b3341f;color:#fff;padding:10px 18px;
+    font-size:13.5px;font-weight:600;text-align:center}
+  .impersonate-bar.show{display:block}
+
+  footer{flex-shrink:0;border-top:1px solid var(--line);background:#fcfcfa}
+  .foot-in{max-width:var(--maxw);margin:0 auto;padding:24px 22px;text-align:center}
+  .foot-in .legal{font-size:13px;color:var(--muted);margin:0 0 9px}
+  .foot-in .legal a{color:var(--muted);text-decoration:none}
+  .foot-in .legal a:hover{color:var(--ink);text-decoration:underline}
+  .foot-in .legal .sep{color:var(--line-2);margin:0 9px}
+  .foot-in .access{font-size:12px;color:var(--faint);line-height:1.6;margin:0 auto;max-width:64ch}
+  .foot-in .access a{color:var(--muted)}
+  body.is-embed .nav, body.is-embed footer, body.is-embed .impersonate-bar{display:none !important}
+  body.is-embed .wrap{max-width:none;width:100%;margin:0;padding:4px 0 20px}
+
+  .legal-bg{position:fixed;inset:0;background:rgba(20,24,31,.45);z-index:210;opacity:0;pointer-events:none;transition:opacity .2s}
+  .legal-bg.open{opacity:1;pointer-events:auto}
+  .legal-modal{position:fixed;z-index:211;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);opacity:0;
+    pointer-events:none;width:min(640px,calc(100% - 28px));max-height:min(82vh,720px);background:#fff;
+    border-radius:18px;box-shadow:0 24px 80px rgba(20,24,31,.28);display:flex;flex-direction:column;overflow:hidden;
+    transition:opacity .2s,transform .2s}
+  .legal-modal.open{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+  .legal-bg[hidden],.legal-modal[hidden]{display:none !important}
+  body.legal-open{overflow:hidden}
+  .legal-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .legal-h h2{margin:0;font-size:17px;font-weight:700}
+  .legal-h button{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1;padding:0 4px}
+  .legal-h button:hover{color:var(--ink)}
+  .legal-body{overflow-y:auto;padding:18px 22px 28px;font-size:14px;line-height:1.7;color:#33383f}
+  .legal-body h3{font-size:15px;margin:18px 0 6px;color:var(--ink)}
+  .legal-body h3:first-child{margin-top:0}
+  .legal-body p,.legal-body li{margin:0 0 10px}
+  .legal-body ul{margin:0 0 12px;padding-left:1.2em}
+  .legal-body .fine{font-size:12.5px;color:var(--muted)}
+
+  /* ── 页面标题 ── */
+  .head{margin-bottom:18px}
+  .head h1{font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0 0 3px}
+  .head p{font-size:13px;color:var(--muted);margin:0}
+
+  /* 分组控制栏 */
+  .ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .ctrl .sel{position:relative;min-width:0}
+  .ctrl-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+  .ctrl-pair-shop{flex:1 1 360px}
+  .ctrl select{
+    font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
+    background:#fff;border:1.5px solid var(--line-2);border-radius:10px;
+    padding:9px 34px 9px 14px;outline:none;appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6270' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+    transition:border-color .15s;max-width:280px;
+  }
+  .ctrl .sel-shop{flex:1 1 280px;min-width:0}
+  .ctrl .sel-shop select{width:100%;max-width:none}
+  .ctrl select:hover{border-color:#b9bfcc}
+  .ctrl select:focus{border-color:var(--navy)}
+  .ctrl .lab{font-size:12.5px;color:var(--faint);font-weight:600}
+  .ctrl .divider{width:1px;height:24px;background:var(--line);margin:0 2px}
+
+  /* 批次药丸 */
+  .rounds{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .rounds .lab{font-size:12px;color:var(--faint);margin-right:2px}
+  .pill{
+    font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    background:#fff;border:1.5px solid var(--line-2);border-radius:999px;
+    padding:7px 15px;color:var(--muted);transition:all .15s;
+  }
+  .pill:hover{border-color:#b9bfcc;color:var(--ink)}
+  .pill.active{background:var(--gold);border-color:var(--gold);color:#3a2c00}
+  .pill .tag{font-size:10.5px;font-weight:700;margin-left:5px;opacity:.75}
+
+  /* 二维码方块（= 唯一后台入口，包含下载 + 司机按钮） */
+  .shops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .shop{
+    position:relative;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);
+    background:#fff;border:1.5px solid var(--line-2);border-radius:14px;padding:14px 16px 12px;
+    transition:border-color .15s,background .15s,box-shadow .15s;min-width:0;
+  }
+  .shop:hover{border-color:#b9bfcc;box-shadow:0 3px 12px rgba(20,24,31,.07)}
+  .shop.active{border-color:var(--navy);background:var(--navy);color:#fff}
+  .shop .nm{font-size:15px;font-weight:700;letter-spacing:-.01em;display:block}
+  .shop .pc{font-size:12px;font-family:var(--mono);color:var(--muted);margin-top:3px;display:block}
+  .shop .dt{font-size:11.5px;color:var(--faint);margin-top:2px;display:block}
+  .shop .id{font-size:10.5px;font-family:var(--mono);color:var(--faint);margin-top:3px;display:block}
+  .shop.active .pc,
+  .shop.active .dt,
+  .shop.active .id{color:#fff}
+  /* 悬停弹出二维码 */
+  .qrpop{
+    position:absolute;z-index:60;left:50%;top:calc(100% + 10px);transform:translateX(-50%) translateY(-4px);
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;width:260px;text-align:center;
+    box-shadow:0 14px 40px rgba(20,24,31,.16);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;
+  }
+  .shop:hover .qrpop{opacity:1;transform:translateX(-50%) translateY(0)}
+  .qrpop img{width:130px;height:130px;display:block;margin:0 auto 9px;image-rendering:pixelated}
+  .qrpop .l{font-size:12px;color:#33383f;line-height:1.55;display:block;text-align:left}
+  .qrpop .l b{color:var(--ink);font-family:var(--mono);font-weight:600}
+  .qrpop::after{content:"";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+    border:7px solid transparent;border-bottom-color:#fff}
+  /* 卡片内按钮区 */
+  .shop-btns{display:flex;gap:7px;margin-top:11px;flex-direction:column}
+  .sbtn{display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit;
+    font-size:12.5px;font-weight:600;border:none;border-radius:8px;padding:9px 10px;
+    cursor:pointer;text-decoration:none;transition:background .15s,opacity .15s;width:100%;
+    text-align:center;line-height:1.3;white-space:normal}
+  .sbtn-dl{background:var(--gold);color:#3a2c00}
+  .sbtn-dl:hover{filter:brightness(1.05)}
+  .sbtn-drv{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.28)}
+  .shop:not(.active) .sbtn-drv{background:#f0f0ec;color:var(--ink);border:1px solid var(--line-2)}
+  .sbtn-drv:hover{opacity:.85}
+  .sbtn-disabled{display:flex;align-items:center;justify-content:center;font-size:12px;
+    color:var(--faint);padding:6px;cursor:default;opacity:.6}
+  .dl-done{font-size:11px;color:#b3341f;font-weight:600;margin-top:6px;display:none;line-height:1.4}
+
+  /* ── 主体 ── */
+  .main{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+
+  .mapcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .maptop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .maptop .t{font-size:13.5px;font-weight:600}
+  .maptop .d{font-size:12px;color:var(--faint);font-family:var(--mono)}
+  .canvasbox{position:relative;aspect-ratio:1/1;width:100%;background:#f7f5ef}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .legend{display:flex;gap:15px;flex-wrap:wrap;padding:11px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .legend .i{display:flex;align-items:center;gap:6px}
+  .legend .sw{width:22px;height:11px;border-radius:3px;flex:none}
+  .legend .em{font-size:14px;line-height:1}
+
+  .tip{
+    position:absolute;z-index:40;pointer-events:none;opacity:0;transition:opacity .12s;
+    background:#fff;border:1px solid var(--line-2);border-radius:11px;padding:11px 13px;min-width:188px;
+    box-shadow:0 12px 34px rgba(20,24,31,.15);transform:translate(-50%,-118%);
+  }
+  .tip .h{font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:.02em}
+  .tip .r{display:flex;justify-content:space-between;gap:16px;font-size:12px;color:var(--muted);margin-top:5px}
+  .tip .r b{color:var(--ink);font-family:var(--mono);font-weight:600}
+  .tip .verdict{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;font-weight:700;line-height:1.45}
+  .tip .verdict.up{color:var(--hot)}
+  .tip .verdict.dn{color:#17a34a}
+  .tip .verdict.fl{color:var(--faint);font-weight:600}
+
+  /* ── 右栏 ── */
+  .side{display:flex;flex-direction:column;gap:12px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .stat .k{font-size:12.5px;color:var(--muted);font-weight:600}
+  .stat .v{font-size:38px;font-weight:700;letter-spacing:-.035em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:12px;color:var(--faint);margin-top:4px}
+  .stat.hotv .v{font-size:30px;color:var(--hot)}
+
+  .demo-bubble{display:none;position:relative;margin:0 0 16px;background:#fff4d6;border:1.5px solid #efc86a;
+    border-radius:16px;padding:16px 18px 14px;box-shadow:0 8px 24px rgba(245,179,1,.18)}
+  body.is-demo .demo-bubble{display:block}
+  .demo-bubble .k{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#5c3a00;margin:0}
+  .demo-bubble .k .mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;
+    background:#f5b301;font-size:15px;flex:none}
+  .demo-bubble .arrow{position:absolute;left:28px;bottom:-11px;width:18px;height:18px;background:#fff4d6;
+    border-right:1.5px solid #efc86a;border-bottom:1.5px solid #efc86a;transform:rotate(45deg);z-index:1}
+
+  /* 智能建议卡 */
+  .insight{background:#fffdf5;border:1.5px solid #f0dfae;border-radius:14px;overflow:hidden}
+  .insight .ih{display:flex;align-items:center;gap:8px;padding:13px 16px 11px;border-bottom:1px solid #f2e6c6;
+    font-size:13px;font-weight:700;color:#4a3a08}
+  .insight .ih .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+  .irow{display:flex;gap:9px;padding:11px 16px;border-bottom:1px solid #f7efd9;font-size:12.5px;line-height:1.55;color:#5c4a12}
+  .irow:last-child{border-bottom:none}
+  .irow .ic{flex:none;font-size:13px;line-height:1.4}
+  .irow b{color:#33280a;font-weight:700}
+  .irow.tipline{background:#fdf8e8;color:#4a3a08}
+
+  .note{background:#fffdf5;border:1px solid #f0e4bd;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.6;color:#5c4a12}
+  .note b{color:#3d3005}
+
+  @media (max-width:900px){
+    .main{grid-template-columns:1fr}
+    .stat .v{font-size:34px}
+    .shops{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:720px){
+    .nav-links{display:none}
+    .hamburger{display:flex}
+    .shops{grid-template-columns:1fr}
+    .ctrl-pair,.ctrl-pair-shop{flex:1 1 100%}
+    .ctrl-pair .lab{flex:0 0 100%}
+    .ctrl .sel-shop,.ctrl .sel-shop select{width:100%;max-width:none}
+    .ctrl .divider{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="wordmark" data-cw-home href="/">
+        <span class="cw-mark" aria-hidden="true">
+          <span class="cw-letters">DM</span>
+          <span class="cw-mark-dot"></span>
+        </span>
+        <span class="cw-word">Dropmap</span>
+      </a>
+      <nav class="nav-links">
+        <a data-nav-dash class="nav-dash nav-dash-demo" href="heatmap.html?demo=1" aria-label="Dashboard demo">🧪 Dashboard demo</a>
+        <a data-cw-home data-cw-hash="#/about" href="/#/about">About</a>
+        <a data-nav-auth href="/heatmap.html">Dashboard</a>
+      </nav>
+      <button type="button" class="cart" id="cartBtn" aria-label="Basket">
+        🛒<span class="n" id="cartN">0</span><span class="badge" id="cartBadge">0</span>
+      </button>
+      <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a data-nav-dash class="nav-dash nav-dash-demo" href="heatmap.html?demo=1" aria-label="Dashboard demo">🧪 Dashboard demo</a>
+      <a data-cw-home data-cw-hash="#/about" href="/#/about">About</a>
+      <a data-nav-auth href="/heatmap.html">Dashboard</a>
+      <button type="button" class="mobile-cart" id="mobileCartBtn">Basket</button>
+    </div>
+  </header>
+  <div class="impersonate-bar" id="impersonateBar"></div>
+<div class="wrap">
+
+  <div class="demo-bubble">
+    <p class="k"><span class="mark">🧪</span>This is a demo dashboard</p>
+    <span class="arrow" aria-hidden="true"></span>
+  </div>
+
+  <div class="head">
+    <h1>Choose a QR code to see drop results</h1>
+  </div>
+
+  <div class="ctrl" id="ctrlBar"></div>
+  <div class="shops" id="shops"></div>
+  <div class="rounds" id="rounds" style="display:none"></div>
+
+  <div class="main">
+    <div class="mapcard">
+      <div class="maptop">
+        <span class="t" id="mapTitle">—</span>
+        <span class="d" id="mapDate">—</span>
+      </div>
+      <div class="canvasbox" id="canvasbox">
+        <canvas id="map"></canvas>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="legend">
+        <span class="i"><span class="em">📍</span>Shop postcode</span>
+        <span class="i"><span class="em">🚗</span>Driver drop point</span>
+        <span class="i"><span class="em">😋</span>Ordering customers</span>
+        <span class="i"><span class="sw" style="background:#d92b2b"></span>Above average</span>
+        <span class="i"><span class="sw" style="background:#2456c7"></span>Below average</span>
+        <span class="i"><span class="sw" style="background:#9aa0ab"></span>No clicks</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="insight" id="insightCard"></div>
+
+      <div class="stat"><div class="k">Leaflets dropped</div><div class="v" id="kFlyers">—</div><div class="s" id="kFlyersSub">—</div></div>
+      <div class="stat"><div class="k">Scans</div><div class="v" id="kScans">—</div><div class="s" id="kScansSub">Same phone counted once per day</div></div>
+      <div class="stat hotv"><div class="k">Hottest area</div><div class="v" id="kHot">—</div><div class="s" id="kHotSub">—</div></div>
+    </div>
+  </div>
+</div>
+
+  <footer>
+    <div class="foot-in">
+      <p class="legal">© 2026 Dropmap.
+        <span class="sep">|</span><a href="#legal-terms" data-legal="terms">Terms</a>
+        <span class="sep">|</span><a href="#legal-privacy" data-legal="privacy">Privacy</a>
+      </p>
+      <p class="access">Contact the operator of this Dropmap instance
+        · <a href="mailto:support@example.com">support@example.com</a></p>
+    </div>
+  </footer>
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer" aria-label="Basket">
+    <div class="drawer-h">
+      <h2>Basket</h2>
+      <button type="button" id="drawerClose" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-f">
+      <div class="drawer-total"><span class="l">Total</span><span class="v" id="drawerTotal">£0</span></div>
+      <button type="button" class="btn btn-gold" id="checkoutBtn" disabled>Checkout</button>
+      <p class="np">Please enter your email at checkout so we can send the receipt, dashboard login link and QR download.</p>
+    </div>
+  </aside>
+  <div class="legal-bg" id="legalBg" hidden></div>
+  <div class="legal-modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
+    <div class="legal-h">
+      <h2 id="legalTitle">Terms</h2>
+      <button type="button" id="legalClose" aria-label="Close">×</button>
+    </div>
+    <div class="legal-body" id="legalBody"></div>
+  </div>
+
+<script>
+const HOME = '/';
+const DASH = '/heatmap.html';
+const IS_DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const IS_EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (IS_EMBED) document.body.classList.add('is-embed');
+if (IS_DEMO) document.body.classList.add('is-demo');
+
+/* ============================================================
+   派发成果 · 后台热力图（设计稿，数据为示例）
+   方块 = 购买的二维码（有编号、可退款、悬停看码）
+   药丸 = 与当前方块同 postcode 的历次二维码（按时间新→旧）
+   底色 = 点击率相对本店平均（红高 / 蓝低 / 灰无）
+   🚗 = 司机派发点（圈色：红高于平均 / 蓝低于平均 / 灰无点击；悬停看 500 米内点击率）
+   😋 = 点餐客户（无底无圈；不弹层。重叠时车盖住人）
+   ============================================================ */
+
+/* ============================================================
+   演示数据 — ?demo=1 时使用（伦敦 SW1A 1AA，一年一批）
+   ============================================================ */
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function offsetLl(c, eastM, northM){
+  const dLat=northM/111320;
+  const dLng=eastM/(111320*Math.cos(c[0]*Math.PI/180));
+  return [c[0]+dLat, c[1]+dLng];
+}
+const DEMO_INSIGHTS = {
+  'DM-DEMO21': [
+    {ic:'🔴', html:'<b>SW1V</b> is scanning hotter — put more leaflets there next round.'},
+    {ic:'⚠️', html:'<b>NW1</b> was dropped but almost nobody scanned. Ask the driver to confirm.'}
+  ],
+  'DM-DEMO22': [
+    {ic:'🔴', html:'<b>WC2E</b> is clearly stronger than other points — worth dropping more there.'},
+    {ic:'🔵', html:'<b>SE1 8</b> is a weaker return. Drop fewer leaflets there next round.'}
+  ],
+  'DM-DEMO23': [
+    {ic:'🔴', html:'<b>SE1 7</b> scans are more concentrated, so that patch looks like it spends.'},
+    {ic:'⚠️', html:'<b>SW7</b> was dropped but nearby scans did not follow. Check it was actually delivered.'}
+  ],
+  'DM-DEMO24': [
+    {ic:'🔴', html:'<b>W1D</b> is hotter — increase drops there next round.'},
+    {ic:'🔵', html:'<b>SW3</b> is cooler. Try a stronger offer there.'}
+  ],
+  'DM-DEMO26': [
+    {ic:'🔴', html:'<b>SE1 7</b> is scanning hotter — put more leaflets there next round.'},
+    {ic:'⚠️', html:'<b>SE11</b> was dropped but nearby scans are almost none. Ask the driver to confirm.'},
+    {ic:'🔵', html:'<b>W1J</b> is a weaker return. Drop fewer leaflets there next round.'},
+    {ic:'📊', html:'<b>Area insight · SW1A</b>: takeaway demand is concentrated around Westminster / the West End — keep dropping there or increase the offer.'}
+  ]
+};
+function buildDemoData(){
+  const CENTER=[51.5010,-0.1416];
+  const SECS=['SW1A','SW1E','SW1V','SW1P','W1J','W1D','WC2E','SE1 7','SE1 8','SE11','SW3','NW1','SW7','SW8'];
+  const years=[
+    {id:'DM-DEMO21', bought:'2021-01-01', people:98,  cars:9,  seed:2021},
+    {id:'DM-DEMO22', bought:'2022-01-01', people:132, cars:11, seed:2022},
+    {id:'DM-DEMO23', bought:'2023-01-01', people:168, cars:12, seed:2023},
+    {id:'DM-DEMO24', bought:'2024-01-01', people:201, cars:13, seed:2024},
+    {id:'DM-DEMO26', bought:'2026-01-01', people:233, cars:14, seed:2026},
+  ];
+  const qrcodes=[], drops={}, people={};
+  years.forEach(y=>{
+    const rnd=mulberry32(y.seed);
+    qrcodes.push({
+      id:y.id, shop:'High Street Takeaway', postcode:'SW1A 1AA',
+      bought:y.bought, center:CENTER, radius:5, demo:true,
+      insights: DEMO_INSIGHTS[y.id] || []
+    });
+    const cars=[];
+    for(let i=0;i<y.cars;i++){
+      const ang=rnd()*Math.PI*2;
+      const distM=(0.35+rnd()*4.4)*1609.34;
+      const ll=offsetLl(CENTER, Math.cos(ang)*distM, Math.sin(ang)*distM);
+      cars.push({
+        sec:SECS[i%SECS.length],
+        ll,
+        flyers:90+Math.floor(rnd()*240),
+        drops:1+Math.floor(rnd()*2)
+      });
+    }
+    const plist=[];
+    const orphans=Math.max(5, Math.round(y.people*0.05));
+    for(let i=0;i<y.people;i++){
+      if(i<y.people-orphans){
+        const car=cars[Math.floor(rnd()*cars.length)];
+        const ang=rnd()*Math.PI*2;
+        const distM=Math.sqrt(rnd())*470;
+        plist.push({pc:car.sec, ll:offsetLl(car.ll, Math.cos(ang)*distM, Math.sin(ang)*distM), n:1});
+      }else{
+        const ang=rnd()*Math.PI*2;
+        const distM=(0.7+rnd()*4.0)*1609.34;
+        plist.push({pc:SECS[Math.floor(rnd()*SECS.length)], ll:offsetLl(CENTER, Math.cos(ang)*distM, Math.sin(ang)*distM), n:1});
+      }
+    }
+    drops[y.id]=cars;
+    people[y.id]=plist;
+  });
+  qrcodes.sort((a,b)=>b.bought.localeCompare(a.bought));
+  return {qrcodes, drops, people};
+}
+const DEMO_PACK = buildDemoData();
+const DEMO_QRCODES = DEMO_PACK.qrcodes;
+const DEMO_AREAS = {};
+
+let QRCODES = [];
+let AREAS   = {};
+let DROPS   = {};
+let PEOPLE  = {};
+
+const RANGE_M = 500;
+const state = { qr:null, hover:null, hits:[],
+                mode:'date', dateKey:null, shopKey:null };
+const $ = s=>document.querySelector(s);
+const fmt = n=>n.toLocaleString('en-GB');
+const FF = ()=>getComputedStyle(document.body).fontFamily;
+function fmtPostcode(pc){
+  const s=String(pc||'').toUpperCase().replace(/\s+/g,'');
+  const m=s.match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+  return m ? m[1]+' '+m[2] : String(pc||'').replace(/\s+/g,' ').toUpperCase().trim();
+}
+
+/* 颜色：相对本店平均 → 红 / 蓝 / 灰，中间平滑过渡 */
+function colorFor(rate, avg){
+  if(rate<=0) return [154,160,171];
+  const t=Math.max(-1,Math.min(1,(rate-avg)/(avg||1)));
+  const hot=[217,43,43], cold=[36,86,199], grey=[176,180,188];
+  if(t>=0){ const k=Math.min(1,t*1.15); return grey.map((c,i)=>Math.round(c+(hot[i]-c)*k)); }
+  const k=Math.min(1,-t*1.15); return grey.map((c,i)=>Math.round(c+(cold[i]-c)*k));
+}
+function carRingRgb(r, avg){
+  if(!r || r.scans<=0) return [154,160,171];
+  return r.rate>avg ? [217,43,43] : [36,86,199];
+}
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+function geoMeters(a,b){
+  if(!a||!b) return 1e12;
+  const R=6371000, toR=d=>d*Math.PI/180;
+  const dLat=toR(b[0]-a[0]), dLng=toR(b[1]-a[1]);
+  const s=Math.sin(dLat/2)**2 + Math.cos(toR(a[0]))*Math.cos(toR(b[0]))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function deriveFromAreas(areas){
+  const drops=[], people=[];
+  (areas||[]).forEach(r=>{
+    if((r.flyers|0)>0 || (r.drops|0)>0)
+      drops.push({sec:r.sec, ll:r.ll, flyers:r.flyers|0, drops:r.drops||1});
+    if((r.scans|0)>0)
+      people.push({pc:r.sec, ll:r.ll, n:r.scans|0});
+  });
+  return {drops, people};
+}
+function pointsFor(id){
+  if(DROPS[id] || PEOPLE[id]) return {drops:DROPS[id]||[], people:PEOPLE[id]||[]};
+  return deriveFromAreas(AREAS[id]||[]);
+}
+
+function hashStr(s){
+  let h=2166136261;
+  s=String(s||'').replace(/\s+/g,'').toUpperCase();
+  for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619);
+  return h>>>0;
+}
+function mapTheme(pc){
+  const h=hashStr(pc);
+  const palettes=[
+    {bg:'#f7f5ef', blob:'#dce8d4'},
+    {bg:'#eef3f6', blob:'#cfe0e8'},
+    {bg:'#f5f0e8', blob:'#ead6c4'},
+    {bg:'#eef6f0', blob:'#c9e0d0'},
+    {bg:'#f3eef5', blob:'#ddd0e4'},
+    {bg:'#f6f2ea', blob:'#e4d7b8'},
+  ];
+  const pal=palettes[h%palettes.length];
+  const rot=((h%18)/18)*Math.PI; /* 0–180°, 整张路网一起转 */
+  const nBlob=3+(h%4);
+  const blobs=[];
+  for(let i=0;i<nBlob;i++){
+    const a=(h+i*2654435761)>>>0;
+    blobs.push([
+      0.08+((a>>>8)%84)/100,
+      0.08+((a>>>16)%84)/100,
+      0.07+((a>>>4)%10)/100
+    ]);
+  }
+  return {pal, rot, blobs, roads:4+(h%4), cellDiv:6+(h%5), ring:(0.22+((h>>>12)%12)/100)};
+}
+
+function currentData(){
+  const {drops, people}=pointsFor(state.qr.id);
+  const cars=drops.map(d=>({...d, scans:0}));
+  people.forEach(p=>{
+    let best=-1, bd=RANGE_M+1;
+    cars.forEach((c,i)=>{
+      const m=geoMeters(p.ll, c.ll);
+      if(m<bd){ bd=m; best=i; }
+    });
+    if(best>=0 && bd<=RANGE_M) cars[best].scans += (p.n||1);
+  });
+  const totF=cars.reduce((s,r)=>s+r.flyers,0);
+  const totS=people.reduce((s,p)=>s+(p.n||1),0);
+  const inRange=cars.reduce((s,r)=>s+r.scans,0);
+  const avg= totF? inRange/totF : 0;
+  cars.forEach(r=>{ r.rate=r.flyers? r.scans/r.flyers : 0; r.color=colorFor(r.rate,avg); });
+  return {rows:cars, people, totF, totS, inRange, avg};
+}
+
+/* ── 顶部 ── */
+const SITE = location.origin;
+
+/* ============================================================
+   分组：state.mode = 'date' | 'shop'
+   date 模式：按购买日期分组，显示那天买的所有码（默认）
+   shop 模式：按 postcode 分组，显示一个卡片 + 批次药丸
+   ============================================================ */
+function purchaseDates(){
+  return [...new Set(QRCODES.map(q=>q.bought))].sort((a,b)=>b.localeCompare(a));
+}
+function shopGroups(){
+  const map = new Map();   // postcode → { name, codes[] }
+  QRCODES.forEach(q=>{
+    const key = (q.postcode||'').replace(/\s+/g,'').toUpperCase();
+    if(!map.has(key)) map.set(key, {postcode:q.postcode, name:q.shop, codes:[]});
+    map.get(key).codes.push(q);
+  });
+  // 每组按购买日期倒序；组名用最新那次的店名
+  map.forEach(g=>{
+    g.codes.sort((a,b)=>b.bought.localeCompare(a.bought));
+    g.name = g.codes[0].shop;
+  });
+  return [...map.values()].sort((a,b)=>
+    b.codes[0].bought.localeCompare(a.codes[0].bought));
+}
+function fmtDate(d){ const p=d.split('-'); const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return `${+p[2]} ${months[+p[1]-1]} ${p[0]}`; }
+
+/* 当前视图下要显示的卡片 */
+function visibleCodes(){
+  if(state.mode==='shop'){
+    const g = shopGroups().find(g=>
+      (g.postcode||'').replace(/\s+/g,'').toUpperCase()===state.shopKey);
+    if(!g) return QRCODES.slice(0,1);
+    // shop 模式只显示当前选中批次那一张卡
+    const cur = g.codes.find(c=>c.id===state.qr.id) || g.codes[0];
+    return [cur];
+  }
+  return QRCODES.filter(q=>q.bought===state.dateKey);
+}
+
+/* ---- 控制栏 ---- */
+function renderCtrl(){
+  const bar=$('#ctrlBar'); bar.innerHTML='';
+  const dates=purchaseDates(), groups=shopGroups();
+
+  // 日期下拉
+  const dLab=document.createElement('span'); dLab.className='lab'; dLab.textContent='📅 By purchase date';
+  const dSel=document.createElement('select');
+  dates.forEach(d=>{
+    const n=QRCODES.filter(q=>q.bought===d).length;
+    const o=document.createElement('option');
+    o.value=d; o.textContent=`${fmtDate(d)} (${n} QR code${n===1?'':'s'})`;
+    if(state.mode==='date' && d===state.dateKey) o.selected=true;
+    dSel.appendChild(o);
+  });
+  dSel.addEventListener('change',()=>{
+    state.mode='date'; state.dateKey=dSel.value;
+    const first=QRCODES.find(q=>q.bought===state.dateKey);
+    if(first) state.qr=first;
+    syncHash(); renderAll();
+  });
+
+  const div=document.createElement('span'); div.className='divider';
+
+  // 店铺下拉
+  const sLab=document.createElement('span'); sLab.className='lab'; sLab.textContent='🏪 By shop';
+  const sSel=document.createElement('select');
+  const o0=document.createElement('option');
+  o0.value=''; o0.textContent='—— Choose a shop ——';
+  if(state.mode!=='shop') o0.selected=true;
+  sSel.appendChild(o0);
+  groups.forEach(g=>{
+    const key=(g.postcode||'').replace(/\s+/g,'').toUpperCase();
+    const o=document.createElement('option');
+    o.value=key;
+    o.textContent=`${g.name} · ${fmtPostcode(g.postcode)} (${g.codes.length} run${g.codes.length===1?'':'s'})`;
+    if(state.mode==='shop' && key===state.shopKey) o.selected=true;
+    sSel.appendChild(o);
+  });
+  sSel.addEventListener('change',()=>{
+    if(!sSel.value){ state.mode='date'; }
+    else{
+      state.mode='shop'; state.shopKey=sSel.value;
+      const g=groups.find(g=>(g.postcode||'').replace(/\s+/g,'').toUpperCase()===state.shopKey);
+      if(g) state.qr=g.codes[0];
+    }
+    syncHash(); renderAll();
+  });
+  const dPair=document.createElement('span');
+  dPair.className='ctrl-pair';
+  dPair.append(dLab,dSel);
+  const sWrap=document.createElement('span');
+  sWrap.className='sel sel-shop';
+  sWrap.appendChild(sSel);
+  const sPair=document.createElement('span');
+  sPair.className='ctrl-pair ctrl-pair-shop';
+  sPair.append(sLab,sWrap);
+
+  bar.append(dPair,div,sPair);
+}
+
+/* ---- 批次药丸（仅 shop 模式） ---- */
+function renderRounds(){
+  const box=$('#rounds');
+  if(state.mode!=='shop'){ box.style.display='none'; return; }
+  const g=shopGroups().find(g=>
+    (g.postcode||'').replace(/\s+/g,'').toUpperCase()===state.shopKey);
+  if(!g || g.codes.length<=1){ box.style.display='none'; return; }
+
+  box.style.display='flex'; box.innerHTML='';
+  const lab=document.createElement('span');
+  lab.className='lab'; lab.textContent='Drop runs:';
+  box.appendChild(lab);
+  g.codes.forEach((q,i)=>{
+    const b=document.createElement('button');
+    b.className='pill'+(q.id===state.qr.id?' active':'');
+    b.innerHTML=fmtDate(q.bought)+(i===0?'<span class="tag">Latest</span>':'');
+    b.addEventListener('click',()=>{ state.qr=q; syncHash(); renderAll(); });
+    box.appendChild(b);
+  });
+}
+
+/* ---- URL hash 记住当前状态 ---- */
+function syncHash(){
+  const parts=[state.mode];
+  if(state.mode==='shop') parts.push(state.shopKey);
+  else parts.push(state.dateKey);
+  parts.push(state.qr.id);
+  history.replaceState(null,'','#'+parts.join('/'));
+}
+function readHash(){
+  const h=location.hash.replace(/^#/,'');
+  if(!h) return null;
+  const [mode,key,codeId]=h.split('/');
+  if(mode!=='date' && mode!=='shop') return null;
+  return {mode,key,codeId};
+}
+
+function qrScanUrl(q){
+  if(IS_DEMO || q.demo){
+    const p=new URLSearchParams({
+      demo:'1', shop:q.shop, pc:q.postcode, r:String(q.radius||5),
+      to:'https://example.com/'
+    });
+    return SITE+'/customer.html?'+p.toString();
+  }
+  return SITE+'/s/'+q.id;
+}
+async function dlQR(codeId, btn){
+  btn.disabled=true; const orig=btn.innerHTML; btn.innerHTML='Generating…';
+  const q=QRCODES.find(x=>x.id===codeId) || {id:codeId};
+  const url = qrScanUrl(q);
+  let ok=false;
+  if(typeof QRCode!=='undefined' && QRCode.toDataURL){
+    try{
+      const dataUrl=await QRCode.toDataURL(url,{width:1024,margin:2,
+        errorCorrectionLevel:'M',color:{dark:'#111827',light:'#ffffff'}});
+      const a=document.createElement('a');
+      a.href=dataUrl; a.download=codeId+'.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      ok=true;
+    }catch(e){}
+  }
+  if(!ok){
+    try{
+      const imgUrl='https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=14&data='
+                   +encodeURIComponent(url);
+      const resp=await fetch(imgUrl);
+      if(resp.ok){
+        const blob=await resp.blob();
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob); a.download=codeId+'.png';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(a.href); ok=true;
+      }
+    }catch(e){}
+  }
+  if(!ok){
+    window.open('https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=14&data='
+                +encodeURIComponent(url),'_blank');
+  }
+  const note=btn.closest('.shop').querySelector('.dl-done');
+  if(note) note.style.display='block';
+  btn.disabled=false; btn.innerHTML=orig;
+}
+
+function renderShops(){
+  const box=$('#shops'); box.innerHTML='';
+  visibleCodes().forEach(q=>{
+    const active=q.id===state.qr.id;
+    const guideQs=new URLSearchParams({code:q.id});
+    if(IS_DEMO) guideQs.set('demo','1');
+    if(IS_EMBED) guideQs.set('embed','1');
+    const drvBtn=(IS_DEMO || q.driverToken)
+      ? `<a class="sbtn sbtn-drv" href="/guide.html?${guideQs.toString()}">Must-read for this QR code</a>`
+      : `<span class="sbtn-disabled">How to use (available after login)</span>`;
+    const div=document.createElement('div');
+    div.className='shop'+(active?' active':'');
+    div.innerHTML=
+      `<span class="nm">${q.shop}</span>`+
+      `<span class="pc">${fmtPostcode(q.postcode)}</span>`+
+      `<span class="dt">Bought ${q.bought}</span>`+
+      `<span class="id">${q.id}</span>`+
+      `<span class="qrpop">`+
+        `<img alt="QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=${encodeURIComponent(qrScanUrl(q))}">`+
+        `<span class="l">Download the QR code to your computer or phone, then send it to whoever designs the leaflet so they put it in a prominent place on the menu.</span>`+
+      `</span>`+
+      `<div class="shop-btns" onclick="event.stopPropagation()">`+
+        `<button class="sbtn sbtn-dl" onclick="dlQR('${q.id}',this)">⭳ Download QR code</button>`+
+        drvBtn+
+      `</div>`+
+      `<div class="dl-done">✓ Downloaded. Send the file to your printer.</div>`;
+    div.addEventListener('click',()=>{ state.qr=q; syncHash(); renderAll(); });
+    box.appendChild(div);
+  });
+}
+
+/* ── 投影与画布 ── */
+const MPD_LAT=69.0;
+let proj=null, CW=0, CH=0, DPR=1;
+const cv=$('#map'), ctx=cv.getContext('2d');
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+
+function buildProjection(W,H){
+  const pad=Math.min(W,H)*0.10, ringPx=Math.min(W,H)/2-pad;
+  const maxR=Math.max(3, parseInt(state.qr.radius,10)||3);
+  const K=ringPx/(maxR/MPD_LAT);
+  const lat0=state.qr.center[0], lng0=state.qr.center[1], kx=Math.cos(lat0*Math.PI/180);
+  proj={ x:ll=>W/2+(ll[1]-lng0)*kx*K, y:ll=>H/2-(ll[0]-lat0)*K, mi:m=>m/MPD_LAT*K, cx:W/2, cy:H/2 };
+}
+function resize(){
+  const r=$('#canvasbox').getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2); CW=r.width; CH=r.height;
+  cv.width=CW*DPR; cv.height=CH*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawFrame();
+}
+function nudgeFromShop(x,y){
+  const d=Math.hypot(x-proj.cx,y-proj.cy);
+  if(d>=42) return [x,y];
+  const a=Math.atan2(y-proj.cy, x-proj.cx) || 0;
+  return [proj.cx+Math.cos(a)*50, proj.cy+Math.sin(a)*50];
+}
+
+function drawFrame(){
+  if(!CW || !state.qr) return;
+  const {rows, people, avg}=currentData();
+  buildProjection(CW,CH);
+  ctx.clearRect(0,0,CW,CH);
+
+  /* ── 示意底图：同一 postcode 图案相同，不同邮编换浅色底、绿地和路网角度 ── */
+  const theme=mapTheme(state.qr.postcode);
+  ctx.save();
+  ctx.fillStyle=theme.pal.bg; ctx.fillRect(0,0,CW,CH);
+  ctx.fillStyle=theme.pal.blob;
+  theme.blobs.forEach(b=>{
+    ctx.beginPath();
+    ctx.ellipse(CW*b[0], CH*b[1], Math.min(CW,CH)*b[2], Math.min(CW,CH)*b[2]*0.78, b[0]*3, 0, 7);
+    ctx.fill();
+  });
+  ctx.translate(proj.cx, proj.cy);
+  ctx.rotate(theme.rot);
+  ctx.translate(-proj.cx, -proj.cy);
+  const cell=Math.min(CW,CH)/theme.cellDiv;
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=3.5;
+  const gridOx=(CW/2)%cell, gridOy=(CH/2)%cell;
+  for(let x=gridOx-CW; x<CW*2; x+=cell){ ctx.beginPath(); ctx.moveTo(x,-CH); ctx.lineTo(x,CH*2); ctx.stroke(); }
+  for(let y=gridOy-CH; y<CH*2; y+=cell){ ctx.beginPath(); ctx.moveTo(-CW,y); ctx.lineTo(CW*2,y); ctx.stroke(); }
+  ctx.lineWidth=8; ctx.lineCap='round';
+  for(let i=0;i<theme.roads;i++){
+    const a=(Math.PI*2/theme.roads)*i;
+    ctx.beginPath(); ctx.moveTo(proj.cx,proj.cy);
+    ctx.lineTo(proj.cx+Math.cos(a)*CW*1.4, proj.cy+Math.sin(a)*CH*1.4);
+    ctx.stroke();
+  }
+  ctx.lineWidth=6;
+  ctx.beginPath(); ctx.arc(proj.cx,proj.cy,Math.min(CW,CH)*theme.ring,0,7); ctx.stroke();
+  ctx.restore();
+
+  /* 热力底色：只画派发点 */
+  off.width=CW; off.height=CH; octx.clearRect(0,0,CW,CH);
+  rows.forEach(r=>{
+    const x=proj.x(r.ll), y=proj.y(r.ll);
+    const rad=Math.min(CW,CH)*(0.10+Math.sqrt(r.flyers)/2600);
+    const g=octx.createRadialGradient(x,y,0,x,y,rad);
+    g.addColorStop(0,rgba(r.color,0.62)); g.addColorStop(1,rgba(r.color,0));
+    octx.fillStyle=g; octx.beginPath(); octx.arc(x,y,rad,0,7); octx.fill();
+  });
+  ctx.save(); try{ctx.filter='blur(16px)';}catch(e){} ctx.globalAlpha=.9; ctx.drawImage(off,0,0); ctx.restore();
+
+  /* 距离圈：按这批购买的半径 */
+  ctx.save();
+  const maxMi=Math.max(1, Math.min(5, parseInt(state.qr.radius,10)||3));
+  for(let mi=1;mi<=maxMi;mi++){
+    const rr=proj.mi(mi);
+    ctx.beginPath(); ctx.arc(proj.cx,proj.cy,rr,0,7);
+    ctx.strokeStyle='rgba(20,24,31,.10)'; ctx.setLineDash([3,5]); ctx.lineWidth=1; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(20,24,31,.28)'; ctx.font='500 10.5px '+FF(); ctx.textAlign='center';
+    ctx.fillText(mi+(mi===1?' mile':' miles'), proj.cx, proj.cy-rr+13);
+  }
+  ctx.restore();
+
+  function drawCar(x,y,stroke){
+    ctx.beginPath(); ctx.arc(x,y,16,0,7);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.lineWidth=2.5; ctx.strokeStyle=stroke; ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='18px '+FF();
+    ctx.fillText('🚗',x,y+1);
+  }
+
+  /* 先画小人（无底无圈），再画车，重叠时车盖住人 */
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  (people||[]).forEach(p=>{
+    let x=proj.x(p.ll), y=proj.y(p.ll);
+    [x,y]=nudgeFromShop(x,y);
+    const n=Math.min(p.n||1, 8);
+    ctx.font='20px '+FF();
+    for(let i=0;i<n;i++){
+      const ang=n===1?0:(i/n)*Math.PI*2;
+      const rad=n===1?0:11;
+      ctx.fillText('😋', x+Math.cos(ang)*rad, y+Math.sin(ang)*rad);
+    }
+  });
+
+  state.hits=[];
+  rows.forEach((r,i)=>{
+    let x=proj.x(r.ll), y=proj.y(r.ll);
+    [x,y]=nudgeFromShop(x,y);
+    state.hits.push({i,x,y});
+    const on=state.hover===i;
+    const ring=carRingRgb(r, avg);
+    if(on){
+      const r500=proj.mi(RANGE_M/1609.34);
+      ctx.beginPath(); ctx.arc(x,y,r500,0,7);
+      ctx.strokeStyle=rgba(ring,.35); ctx.setLineDash([4,4]); ctx.lineWidth=1.5; ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x,y,20,0,7); ctx.fillStyle=rgba(ring,.10); ctx.fill();
+    }
+    drawCar(x,y,rgb(ring));
+    ctx.font='600 10.5px '+FF();
+    const label=r.sec||'';
+    if(label){
+      const w=ctx.measureText(label).width+9;
+      ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(x-w/2,y+16,w,14);
+      ctx.fillStyle='#3c4250'; ctx.textBaseline='top'; ctx.fillText(label,x,y+18);
+      ctx.textBaseline='middle';
+    }
+  });
+
+  /* 店铺中心：邮编 */
+  ctx.save();
+  const pcLabel=fmtPostcode(state.qr.postcode);
+  const pcParts=pcLabel.split(' ').filter(Boolean);
+  ctx.beginPath(); ctx.arc(proj.cx,proj.cy,32,0,7);
+  ctx.fillStyle='#ffffff'; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle='#f5b301'; ctx.stroke();
+  ctx.fillStyle='#0b142b'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='700 11px '+FF();
+  if(pcParts.length>=2){
+    ctx.fillText(pcParts[0], proj.cx, proj.cy-7);
+    ctx.fillText(pcParts.slice(1).join(' '), proj.cx, proj.cy+8);
+  }else{
+    ctx.fillText(pcLabel||'SHOP', proj.cx, proj.cy);
+  }
+  ctx.restore();
+}
+
+/* ── 悬停 / 点击：只有小汽车显示 500 米内点击率 ── */
+const tip=$('#tip');
+function updateCarTip(e){
+  const rc=cv.getBoundingClientRect(), mx=e.clientX-rc.left, my=e.clientY-rc.top;
+  let best=null,bd=1e9;
+  state.hits.forEach(h=>{const d=Math.hypot(h.x-mx,h.y-my); if(d<bd){bd=d;best=h;}});
+  const next=(best&&bd<26)?best.i:null;
+  if(next!==state.hover){ state.hover=next; drawFrame(); }
+  if(next!==null){
+    const pack=currentData();
+    const r=pack.rows[next];
+    if(!r){ tip.style.opacity='0'; return; }
+    const zero=r.scans<=0;
+    const up=!zero && r.rate>pack.avg;
+    const arrow=zero?'—':(up?'▲':'▼');
+    const cls=zero?'fl':(up?'up':'dn');
+    const verdict=zero? 'No scans within 500 m'
+                : up? arrow+' Above this shop’s average — strong response'
+                    : arrow+' Below this shop’s average — cooler response';
+    tip.style.opacity='1'; tip.style.left=best.x+'px'; tip.style.top=(best.y-12)+'px';
+    tip.innerHTML='<div class="h" style="color:'+rgb(r.color)+'">'+(r.sec||'Drop point')+' · Driver drop</div>'+
+      '<div class="r"><span>Drops</span><b>'+r.drops+'</b></div>'+
+      '<div class="r"><span>Leaflets</span><b>'+fmt(r.flyers)+'</b></div>'+
+      '<div class="r"><span>Scans within 500 m</span><b>'+fmt(r.scans)+'</b></div>'+
+      '<div class="r"><span>Click rate</span><b>'+(r.rate*100).toFixed(1)+'%</b></div>'+
+      '<div class="verdict '+cls+'">'+verdict+'</div>';
+  }else{
+    tip.style.opacity='0';
+  }
+}
+cv.addEventListener('mousemove',updateCarTip);
+cv.addEventListener('click',updateCarTip);
+cv.addEventListener('mouseleave',()=>{
+  tip.style.opacity='0';
+  if(state.hover!==null){ state.hover=null; drawFrame(); }
+});
+
+/* ── 右栏 ── */
+function renderSide(){
+  const {rows,totF,totS,inRange}=currentData();
+  const withScan=rows.filter(r=>r.scans>0);
+  const hot=withScan.slice().sort((a,b)=>(b.rate-a.rate)||(b.scans-a.scans))[0]||null;
+  $('#kFlyers').textContent=fmt(totF);
+  $('#kFlyersSub').textContent=rows.length+' drop point'+(rows.length===1?'':'s')+' · '+rows.reduce((s,r)=>s+r.drops,0)+' drop'+(rows.reduce((s,r)=>s+r.drops,0)===1?'':'s');
+  $('#kScans').textContent=fmt(totS);
+  const extra=totS>inRange ? ' · '+fmt(totS-inRange)+' not within 500 m of a drop point' : '';
+  $('#kScansSub').textContent='Same phone counted once per day'+extra;
+  $('#kHot').textContent=hot?hot.sec:'—';
+  $('#kHotSub').textContent=hot?((hot.rate*100).toFixed(1)+'% within 500 m · '+fmt(hot.scans)+' scans'):'No scans yet';
+
+  renderInsight();
+}
+
+/* ── 智能建议：只渲染接口/示例下发的文案，判定规则不在浏览器里 ── */
+function renderInsight(){
+  const card=$('#insightCard');
+  const items=state.qr.insights || [];
+  let html='<div class="ih"><span class="dot"></span>Smart tips</div>';
+  items.forEach(it=>{ html+='<div class="irow"><span class="ic">'+it.ic+'</span><span>'+it.html+'</span></div>'; });
+  html+='<div class="irow tipline"><span class="ic">🏷️</span><span>To compare leaflet print runs, use a <b>new QR code</b> each time you print a new menu. If you reuse one code, all scans mix together and you cannot compare.</span></div>';
+  card.innerHTML=html;
+}
+
+function renderAll(){
+  renderCtrl(); renderShops(); renderRounds(); renderSide();
+  $('#mapTitle').textContent=state.qr.shop+' · '+fmtPostcode(state.qr.postcode);
+  $('#mapDate').textContent=state.qr.bought+' run · '+state.qr.radius+' miles';
+  resize();
+}
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(resize,120);});
+/* ── 初始化：拉真实数据；未登录则显示提示 ── */
+(async function init(){
+  let authenticated = false;
+  try {
+    const resp = await fetch('/heatmap_api.php');
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.ok) {
+        authenticated = true;
+        document.body.classList.add('is-logged-in');
+        document.querySelectorAll('[data-nav-dash]').forEach(a=>{
+          a.textContent = '📊 My dashboard';
+          a.href = DASH;
+          a.classList.add('nav-dash','nav-dash-live','active');
+          a.classList.remove('nav-dash-demo');
+          a.setAttribute('aria-label','My dashboard (live data)');
+          a.removeAttribute('data-cw-home');
+          a.removeAttribute('data-cw-hash');
+        });
+        document.querySelectorAll('[data-nav-auth]').forEach(a=>{
+          a.textContent = 'Dashboard';
+          a.href = DASH;
+          a.classList.toggle('active', !IS_DEMO);
+        });
+        if (data.impersonating) {
+          const bar = document.getElementById('impersonateBar');
+          bar.textContent = '⚠️ Admin view · looking at ' + (data.email||'') +
+                            '’s dashboard · do not tap action buttons by mistake';
+          bar.classList.add('show');
+        }
+        QRCODES = (data.codes || []).map(c => ({
+          id: c.id, shop: c.shop, postcode: fmtPostcode(c.postcode),
+          bought: c.bought, center: c.center, radius: c.radius,
+          driverToken: c.driverToken || '',
+          target: c.target || '',
+          insights: c.insights || []
+        }));
+        DROPS = {}; PEOPLE = {};
+        (data.codes || []).forEach(c => {
+          DROPS[c.id] = c.drops || [];
+          PEOPLE[c.id] = c.people || [];
+        });
+      }
+    }
+  } catch(e) { console.warn('[heatmap] API error', e); }
+
+  if (IS_DEMO) {
+    QRCODES = DEMO_PACK.qrcodes.slice();
+    DROPS   = DEMO_PACK.drops;
+    PEOPLE  = DEMO_PACK.people;
+    AREAS   = {};
+  }
+
+  if (!IS_DEMO && authenticated && !QRCODES.length) {
+    document.querySelector('.wrap').innerHTML =
+      '<div style="text-align:center;padding:80px 24px;max-width:440px;margin:0 auto">' +
+      '<h2 style="font-size:20px;margin:0 0 10px;font-weight:700">No QR codes yet</h2>' +
+      '<p style="font-size:14px;color:#5b6270;line-height:1.7;margin:0 0 22px">' +
+      'After you buy and activate, leaflet scans and driver locations will show here.</p>' +
+      '<a href="'+HOME+'" style="display:inline-block;background:#0b142b;color:#fff;' +
+      'text-decoration:none;font-weight:700;font-size:15px;border-radius:11px;padding:13px 28px">' +
+      'Buy a QR code</a></div>';
+    return;
+  }
+
+  if (!QRCODES.length) {
+    document.querySelector('.wrap').innerHTML =
+      '<div style="text-align:center;padding:80px 24px;max-width:420px;margin:0 auto">' +
+      '<h2 style="font-size:20px;margin:0 0 10px;font-weight:700">Dashboard could not load</h2>' +
+      '<p style="font-size:14px;color:#5b6270;line-height:1.7;margin:0">Please refresh and try again.</p></div>';
+    return;
+  }
+
+  /* 初始状态：默认日期模式 + 最新那批；有 hash 则恢复 */
+  const dates = purchaseDates();
+  state.mode    = 'date';
+  state.dateKey = dates[0] || null;
+  state.qr      = QRCODES.find(q=>q.bought===state.dateKey) || QRCODES[0];
+
+  const h = readHash();
+  if (IS_DEMO && !h) {
+    state.mode = 'shop';
+    state.shopKey = 'SW1A1AA';
+    const g = shopGroups().find(x=>(x.postcode||'').replace(/\s+/g,'').toUpperCase()==='SW1A1AA');
+    if (g) state.qr = g.codes[0];
+  } else if (h) {
+    if (h.mode === 'shop') {
+      const g = shopGroups().find(g=>
+        (g.postcode||'').replace(/\s+/g,'').toUpperCase() === h.key);
+      if (g) { state.mode='shop'; state.shopKey=h.key; state.qr=g.codes[0]; }
+    } else if (h.mode === 'date' && dates.includes(h.key)) {
+      state.dateKey = h.key;
+      state.qr = QRCODES.find(q=>q.bought===h.key) || state.qr;
+    }
+    if (h.codeId) {
+      const c = QRCODES.find(q=>q.id===h.codeId);
+      if (c) state.qr = c;
+    }
+  }
+
+  syncHash();
+  renderAll();
+})();
+</script>
+<script src="/site-nav.js?v=20261230"></script>
+<script src="/legal.js"></script>
+
+</body>
+</html>

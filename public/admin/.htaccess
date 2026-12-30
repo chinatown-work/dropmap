@@ -1,0 +1,15 @@
+# 菜单照片一张可到十几 MB；cPanel 默认常是 2M，会把上传静默丢掉。
+<IfModule mod_php.c>
+  php_value upload_max_filesize 16M
+  php_value post_max_size 32M
+</IfModule>
+<IfModule lsapi_module>
+  php_value upload_max_filesize 16M
+  php_value post_max_size 32M
+</IfModule>
+# 以下划线开头的文件只给 require 用，禁止浏览器直接打开。
+<IfModule mod_authz_core.c>
+  <FilesMatch "^_">
+    Require all denied
+  </FilesMatch>
+</IfModule>

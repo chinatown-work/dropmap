@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dropmap · Takeaway leaflet QR codes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site-nav.css?v=20260912f">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#14181f; --muted:#5b6270; --faint:#8b91a0;
+    --line:#e8e8e3; --line-2:#dcdcd6; --navy:#0b142b; --navy-2:#182a56;
+    --gold:#f5b301; --field:#fbfbf9; --ok:#1f9d63;
+    --sans:'Inter','PingFang SC','Microsoft YaHei','Hiragino Sans GB','Noto Sans CJK SC',system-ui,-apple-system,sans-serif;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100%}
+  a{color:inherit}
+  ::selection{background:rgba(245,179,1,.25)}
+
+  /* ── nav ── */
+  .nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);
+    backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:16px;padding:14px 22px}
+  .nav-links{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .nav-links a{text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;
+    padding:8px 12px;border-radius:8px;transition:color .15s,background .15s}
+  .nav-links a:hover{color:var(--ink);background:#f4f4f0}
+  .nav-links a.active{color:var(--ink)}
+  .hamburger{display:none;width:40px;height:40px;border:1px solid var(--line-2);background:#fff;
+    border-radius:9px;cursor:pointer;align-items:center;justify-content:center;padding:0}
+  .hamburger span,.hamburger span::before,.hamburger span::after{content:"";display:block;width:18px;height:2px;
+    background:var(--ink);border-radius:2px;position:relative;transition:transform .2s,opacity .2s}
+  .hamburger span::before{position:absolute;top:-6px} .hamburger span::after{position:absolute;top:6px}
+  .hamburger[aria-expanded="true"] span{background:transparent}
+  .hamburger[aria-expanded="true"] span::before{transform:translateY(6px) rotate(45deg)}
+  .hamburger[aria-expanded="true"] span::after{transform:translateY(-6px) rotate(-45deg)}
+  .mobile-menu{display:none;border-bottom:1px solid var(--line);background:#fff}
+  .mobile-menu.open{display:block}
+  .mobile-menu a{display:block;text-decoration:none;color:var(--ink);font-size:16px;font-weight:500;
+    padding:14px 22px;border-top:1px solid var(--line)}
+  .mobile-menu a:first-child{border-top:none}
+
+  main{flex:1 0 auto;width:100%}
+  .view{display:none} .view.active{display:block}
+  .page{max-width:var(--maxw);margin:0 auto;padding:48px 22px 72px;text-align:left}
+  .page h1,.page .lead,.page h2,.page p,.page .steps,.page .price-tag,.page .callout{max-width:46rem}
+
+  /* ── hero ── */
+  .home-in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 22px 64px}
+  .hero-h{font-size:clamp(27px,4.6vw,44px);line-height:1.12;font-weight:700;letter-spacing:-.028em;margin:0 0 18px}
+  .hero-sub{font-size:clamp(14.5px,1.9vw,16.5px);color:var(--muted);margin:0 0 38px;max-width:52ch;line-height:1.65}
+  .hero-sub b{color:var(--ink);font-weight:600}
+  .hero-sub a{color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+
+  /* ── 表单 ── */
+  .genbox{width:100%;max-width:580px}
+  .field-row input{width:100%;height:58px;font-size:16px;font-family:var(--sans);color:var(--ink);
+    background:var(--field);border:1px solid var(--line-2);border-radius:29px;padding:0 22px;outline:none;
+    transition:border-color .15s,box-shadow .15s,background .15s}
+  .field-row input::placeholder{color:var(--faint)}
+  .field-row input:hover{background:#fff;box-shadow:0 1px 8px rgba(20,24,31,.06)}
+  .field-row input:focus{background:#fff;border-color:var(--navy);box-shadow:0 2px 14px rgba(20,24,31,.10)}
+  .sub-row{display:flex;gap:10px;margin-top:12px}
+  .mini{height:52px;font-size:15px;font-family:var(--sans);color:var(--ink);background:var(--field);
+    border:1px solid var(--line-2);border-radius:13px;padding:0 16px;outline:none;
+    transition:border-color .15s,box-shadow .15s,background .15s;width:100%}
+  .mini:hover{background:#fff}
+  .mini:focus{background:#fff;border-color:var(--navy);box-shadow:0 2px 12px rgba(20,24,31,.08)}
+  .mini::placeholder{color:var(--faint)}
+  #pcInput{text-transform:uppercase}
+  #pcInput::placeholder{text-transform:none}
+  #radiusSel{cursor:pointer;appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6270' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 15px center;padding-right:38px}
+  .field-hint{margin:13px 2px 0;font-size:12.5px;color:var(--faint);line-height:1.55}
+  .field-err{margin:10px 2px 0;font-size:13px;color:#c0392b;display:none}
+  .field-err.show{display:block}
+
+  .actions{margin-top:26px}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;border:1px solid transparent;
+    border-radius:11px;padding:13px 30px;transition:background .15s,box-shadow .15s,transform .05s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy-2);box-shadow:0 6px 18px rgba(11,20,43,.20)}
+  .btn-gold{background:var(--gold);color:#3a2c00}
+  .btn-gold:hover{filter:brightness(1.04);box-shadow:0 6px 18px rgba(245,179,1,.32)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line-2)}
+  .btn-ghost:hover{background:#f6f6f2}
+  .btn:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+
+  /* ── 商品卡 ── */
+  .result{max-width:540px;margin:36px auto 0;display:none;animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
+  .result.show{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .qr-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;
+    box-shadow:0 10px 40px rgba(20,24,31,.07)}
+  .qr-frame{width:200px;height:200px;margin:0 auto 16px;border-radius:14px;border:1px solid var(--line);
+    padding:11px;background:#fff;display:grid;place-items:center}
+  .qr-frame img{width:100%;height:100%;image-rendering:pixelated;border-radius:4px}
+  .qr-shop{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0 0 3px}
+  .qr-meta{font-size:12.5px;color:var(--faint);margin:0 0 4px;word-break:break-all}
+  .qr-meta .k{color:var(--muted)}
+  .qr-price{display:inline-flex;align-items:baseline;gap:5px;margin:14px 0 4px}
+  .qr-price .amt{font-size:32px;font-weight:700;letter-spacing:-.03em;color:var(--navy)}
+  .qr-price .per{font-size:13px;color:var(--muted)}
+  .qr-note{max-width:470px;margin:16px auto 0;font-size:13.5px;line-height:1.65;color:var(--muted);text-align:left}
+  .test-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:#f0f7ff;border:1px solid #c8e0f7;border-radius:12px;padding:12px 16px;margin:18px 0 0}
+  .btn-test{font-family:var(--sans);font-size:14px;font-weight:600;color:#1a5fa8;text-decoration:none;
+    white-space:nowrap;flex:none}
+  .btn-test:hover{text-decoration:underline}
+  .test-note{font-size:12.5px;color:#5b6270;line-height:1.5}
+
+  .cart-actions{display:flex;gap:10px;margin-top:18px}
+  .cart-actions .btn{flex:1}
+  .fineprint{margin:16px auto 0;font-size:11.5px;color:var(--faint);line-height:1.6;max-width:470px}
+  .added{display:none;align-items:center;justify-content:center;gap:7px;margin-top:14px;
+    font-size:13px;font-weight:600;color:var(--ok)}
+  .added.show{display:flex}
+
+  /* ── 登录 ── */
+  .login-wrap{max-width:var(--maxw);margin:0 auto;padding:64px 22px 90px;text-align:left}
+  .login-wrap > *{max-width:420px}
+  .login-wrap h1{font-size:26px;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
+  .login-wrap .lead2{font-size:14.5px;color:var(--muted);line-height:1.65;margin:0 0 26px}
+  .login-wrap label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
+  .login-wrap input[type=email]{width:100%;height:52px;font-size:16px;font-family:var(--sans);color:var(--ink);
+    background:var(--field);border:1px solid var(--line-2);border-radius:13px;padding:0 16px;outline:none;
+    transition:border-color .15s,box-shadow .15s}
+  .login-wrap input[type=email]:focus{background:#fff;border-color:var(--navy);box-shadow:0 2px 12px rgba(20,24,31,.08)}
+  .loginbtn{width:100%;margin-top:16px}
+  .lfine{margin-top:18px;font-size:12px;color:var(--faint);line-height:1.65}
+  .lfine a{color:var(--navy);font-weight:600}
+  .login-done{display:none;text-align:center;padding-top:10px}
+  .login-done.show{display:block;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+  .login-done .tick{width:54px;height:54px;margin:0 auto 18px;border-radius:50%;
+    background:rgba(245,179,1,.15);display:grid;place-items:center}
+  .login-done .tick svg{width:27px;height:27px;color:var(--gold)}
+  .login-done h2{font-size:20px;margin:0 0 10px;font-weight:700}
+  .login-done p{font-size:14.5px;color:var(--muted);line-height:1.65;margin:0}
+  .login-done b{color:var(--ink)}
+
+  /* ── 内容页 ── */
+  .page h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+  .page .lead{font-size:16px;color:var(--muted);line-height:1.6;margin:0 0 32px}
+  .page h2{font-size:18px;margin:34px 0 10px;font-weight:600}
+  .page p{font-size:15px;line-height:1.65;color:#33383f;margin:0 0 14px}
+  .page p b{color:var(--ink)}
+  .steps{list-style:none;padding:0;margin:8px 0;counter-reset:s}
+  .steps li{position:relative;padding:0 0 16px 42px;counter-increment:s;font-size:15px;line-height:1.6;color:#33383f}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;
+    background:var(--navy);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+  .price-tag{display:inline-flex;align-items:baseline;gap:6px;margin:4px 0 6px}
+  .price-tag .amt{font-size:40px;font-weight:700;letter-spacing:-.03em;color:var(--navy)}
+  .price-tag .per{font-size:14px;color:var(--muted)}
+  .callout{background:var(--field);border:1px solid var(--line);border-left:3px solid var(--gold);
+    border-radius:10px;padding:14px 16px;margin:18px 0;font-size:14px;line-height:1.6;color:#33383f}
+  .callout b{color:var(--ink)}
+  .callout a{color:var(--navy);font-weight:600}
+  footer{flex-shrink:0;border-top:1px solid var(--line);background:#fcfcfa}
+  .foot-in{max-width:var(--maxw);margin:0 auto;padding:24px 22px;text-align:center}
+  .foot-in .legal{font-size:13px;color:var(--muted);margin:0 0 9px}
+  .foot-in .legal a{color:var(--muted);text-decoration:none}
+  .foot-in .legal a:hover{color:var(--ink);text-decoration:underline}
+  .foot-in .legal .sep{color:var(--line-2);margin:0 9px}
+  .foot-in .access{font-size:12px;color:var(--faint);line-height:1.6;margin:0 auto;max-width:64ch}
+  .foot-in .access a{color:var(--muted)}
+
+  .legal-bg{position:fixed;inset:0;background:rgba(20,24,31,.45);z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+  .legal-bg.open{opacity:1;pointer-events:auto}
+  .legal-modal{position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);opacity:0;
+    pointer-events:none;width:min(640px,calc(100% - 28px));max-height:min(82vh,720px);background:#fff;
+    border-radius:18px;box-shadow:0 24px 80px rgba(20,24,31,.28);display:flex;flex-direction:column;overflow:hidden;
+    transition:opacity .2s,transform .2s}
+  .legal-modal.open{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+  .legal-bg[hidden],.legal-modal[hidden]{display:none !important}
+  body.legal-open{overflow:hidden}
+  .legal-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .legal-h h2{margin:0;font-size:17px;font-weight:700}
+  .legal-h button{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1;padding:0 4px}
+  .legal-h button:hover{color:var(--ink)}
+  .legal-body{overflow-y:auto;padding:18px 22px 28px;font-size:14px;line-height:1.7;color:#33383f}
+  .legal-body h3{font-size:15px;margin:18px 0 6px;color:var(--ink)}
+  .legal-body h3:first-child{margin-top:0}
+  .legal-body p,.legal-body li{margin:0 0 10px}
+  .legal-body ul{margin:0 0 12px;padding-left:1.2em}
+  .legal-body .fine{font-size:12.5px;color:var(--muted)}
+
+  @media (max-width:720px){
+    .nav-links{display:none}
+    .hamburger{display:flex}
+    .sub-row{flex-direction:column}
+    .cart-actions{flex-direction:column}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-in">
+      <a class="wordmark" href="#/home">
+        <span class="cw-mark" aria-hidden="true">
+          <span class="cw-letters">DM</span>
+          <span class="cw-mark-dot"></span>
+        </span>
+        <span class="cw-word">Dropmap</span>
+      </a>
+      <nav class="nav-links">
+        <a href="heatmap.html?demo=1" data-nav-dash class="nav-dash nav-dash-demo" aria-label="Dashboard demo">🧪 Dashboard demo</a>
+        <a href="#/about">About</a>
+        <a href="/heatmap.html" data-nav-auth>Dashboard</a>
+      </nav>
+      <button type="button" class="cart" id="cartBtn" aria-label="Basket">
+        🛒<span class="n" id="cartN">0</span><span class="badge" id="cartBadge">0</span>
+      </button>
+      <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="heatmap.html?demo=1" data-nav-dash class="nav-dash nav-dash-demo" aria-label="Dashboard demo">🧪 Dashboard demo</a>
+      <a href="#/about">About</a>
+      <a href="/heatmap.html" data-nav-auth>Dashboard</a>
+      <button type="button" class="mobile-cart" id="mobileCartBtn">Basket</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── 首页 ── -->
+    <section class="view active" id="view-home">
+      <div class="home-in">
+        <h1 class="hero-h">Takeaway leaflet QR codes</h1>
+        <p class="hero-sub">Our QR codes track how well your leaflets perform — open the <a href="heatmap.html?demo=1">dashboard demo</a> at the top to see. During this offer it is a one-off payment of <b>£20</b>, with no monthly fee.</p>
+
+        <div class="genbox">
+          <div class="field-row">
+            <input id="urlInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+                   placeholder="Website or phone, e.g. example.com or 01632 960123">
+          </div>
+
+          <div class="sub-row">
+            <input id="nameInput" class="mini" type="text" autocomplete="off" placeholder="Takeaway name">
+            <input id="pcInput" class="mini" type="text" autocomplete="off" spellcheck="false" placeholder="Shop postcode">
+          </div>
+
+          <div class="sub-row">
+            <select id="radiusSel" class="mini" aria-label="Delivery radius">
+              <option value="1">Delivery radius · 1 mile</option>
+              <option value="2">Delivery radius · 2 miles</option>
+              <option value="3" selected>Delivery radius · 3 miles</option>
+              <option value="4">Delivery radius · 4 miles</option>
+              <option value="5">Delivery radius · 5 miles</option>
+            </select>
+          </div>
+
+          <div class="field-err" id="urlErr">Please enter a valid website (e.g. example.com) or a UK phone number</div>
+          <div class="field-err" id="nameErr">Please enter the takeaway name</div>
+          <div class="field-err" id="pcErr">Please enter a valid UK postcode, e.g. SW1A 1AA</div>
+          <div class="field-hint" id="fieldHint">After scanning, customers first confirm they are in your delivery area, then go to your website. If you have no website and only take phone orders, enter the phone number. We will generate a call-to-order code: after scanning, the phone shows a Call button.</div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="genBtn">Generate QR code</button>
+          </div>
+        </div>
+
+        <div class="result" id="result">
+          <div class="qr-card">
+            <div class="qr-frame"><img id="qrImg" alt="QR code"></div>
+            <p class="qr-shop" id="mShop">—</p>
+            <p class="qr-meta"><span class="k">ID</span> <span id="mId">—</span> · <span class="k">Created</span> <span id="mDate">—</span></p>
+            <p class="qr-meta"><span class="k">Points to</span> <span id="mTarget">—</span> · <span class="k">Delivery area</span> <span id="mRange">—</span></p>
+
+            <div class="qr-price"><span class="amt">£20</span><span class="per">one-off · no monthly fee</span></div>
+
+            <p class="qr-note" id="qrNote">After checkout, send this QR code to the printer making your leaflets and put it in the most visible place on the menu. Customers scan it to reach your website. You can check scan rates and conversion by drop area in the dashboard at any time — so you can win more customers with fewer, better-targeted leaflets.</p>
+
+            <div class="test-bar">
+              <a id="testLink" href="#" target="_blank" rel="noopener" class="btn-test">
+                🔗 Test your website
+              </a>
+              <span class="test-note" id="testNote">Click first to confirm the website loads, then buy if you are happy</span>
+            </div>
+
+            <div class="cart-actions">
+              <button class="btn btn-ghost" id="addBtn">Add to basket</button>
+              <button class="btn btn-gold" id="buyBtn">Checkout</button>
+            </div>
+            <div class="added" id="addedMsg">✓ Added to basket</div>
+
+            <p class="fineprint">Please enter your email at checkout: the receipt, dashboard login link and QR image download will all go to that address. You can download the QR code from the dashboard after checkout.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 进入后台（魔法链接） ── -->
+    <section class="view" id="view-login">
+      <div class="login-wrap">
+        <div id="loginForm">
+          <h1>Log in</h1>
+          <p class="lead2">This site does not need a sign-up. After you buy a QR code, you get a login link by email — open it to reach the dashboard. Enter the email you used at checkout and we will send another link.</p>
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com">
+          <div class="field-err" id="loginErr">Please enter a valid email address</div>
+          <button class="btn btn-primary loginbtn" id="loginBtn">Send login link</button>
+          <p class="lfine">The link is valid for 7 days and can be reused. Check spam if you cannot find the email.</p>
+        </div>
+
+        <div class="login-done" id="loginDone">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+          <h2>Email sent</h2>
+          <p>If <b id="loginSent">your email</b> has bought a QR code, we have sent the login link. Please check your inbox.</p>
+          <p class="lfine" style="margin-top:18px">Not there? Check spam, or <a href="#/login" id="loginRetry">try a different email</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 关于我们 ── -->
+    <section class="view" id="view-about">
+      <div class="page">
+        <h1>About</h1>
+        <p class="lead">Dropmap does one thing: it makes the leaflets you send out trackable. You pay to print menus and hire people to go door to door, but you do not know which streets work or whether anyone scanned this print run. We make that visible.</p>
+
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>On the home page, enter your website or order phone, shop name, shop postcode and delivery radius, then generate a QR code.</li>
+          <li>Pay at checkout. Tracking turns on as soon as the code is live.</li>
+          <li>Download the QR code from the dashboard and give it to the printer to put in the most visible place on the menu.</li>
+          <li>Hand the menus out by area as usual. Customers scan to reach your website, or tap to call your order line.</li>
+          <li>Open the dashboard to see scan rates, the drop-area heatmap and conversion by area.</li>
+        </ol>
+
+        <h2>Why our area data is accurate</h2>
+        <p>The IP a phone gets when it scans is not reliable at street level (carrier NAT, shared exits and iPhone Private Relay all distort location). So drop areas are not based on IP — they come from <b>a GPS fix on the driver’s phone when they arrive</b>, recording which area that bundle was dropped in. A customer scan counts as a click. Both layers are trustworthy, so the heatmap is accurate.</p>
+
+        <h2>How delivery distance is calculated</h2>
+        <p>After scanning, the customer sees a simple page to check whether they are in range. They enter their home postcode; we compare it with your shop postcode and calculate <b>straight-line distance</b> (in this trade “X miles delivery” means a straight-line radius, and it is free and instant). Inside your radius we say we deliver and let them order; outside we say they are out of range.</p>
+
+        <h2>Price</h2>
+        <div class="price-tag"><span class="amt">£20</span><span class="per">each QR code · one-off</span></div>
+        <p>Buy a new code each time you send leaflets or reprint. <b>There is no monthly fee and no subscription</b>. To compare print runs, use a new QR code for each batch of menus — if you reuse one code, all scans mix together and you cannot compare. Generating and previewing a QR code is free. Try it first.</p>
+        <div class="callout"><b>Privacy and minimum data (GDPR):</b> we keep only the minimum needed to run the service. We do not record the owner’s name or home address. Shop name, postcode and order phone are public business details. Card details live only with Stripe. No ad tracking. This site <b>does not show a cookie banner</b> — the dashboard login session is required to provide the service. <a href="#legal-privacy" data-legal="privacy">Open the full privacy notice</a></div>
+
+        <h2>Contact</h2>
+        <p>Email <a href="mailto:support@example.com"><b>support@example.com</b></a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-in">
+      <p class="legal">© 2026 Dropmap.
+        <span class="sep">|</span><a href="#legal-terms" data-legal="terms">Terms</a>
+        <span class="sep">|</span><a href="#legal-privacy" data-legal="privacy">Privacy</a>
+      </p>
+      <p class="access">Contact the operator of this Dropmap instance
+        · <a href="mailto:support@example.com">support@example.com</a></p>
+    </div>
+  </footer>
+
+  <!-- 购物篮抽屉 -->
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer" aria-label="Basket">
+    <div class="drawer-h">
+      <h2>Basket</h2>
+      <button id="drawerClose" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-f">
+      <div class="drawer-total"><span class="l">Total</span><span class="v" id="drawerTotal">£0</span></div>
+      <button type="button" class="btn btn-gold" id="checkoutBtn" disabled>Checkout</button>
+      <p class="np">Please enter your email at checkout so we can send the receipt, dashboard login link and QR download.</p>
+    </div>
+  </aside>
+
+  <div class="legal-bg" id="legalBg" hidden></div>
+  <div class="legal-modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
+    <div class="legal-h">
+      <h2 id="legalTitle">Terms</h2>
+      <button type="button" id="legalClose" aria-label="Close">×</button>
+    </div>
+    <div class="legal-body" id="legalBody"></div>
+  </div>
+
+<script src="/site-nav.js?v=20261230"></script>
+<script>
+/* ============================================================
+   Dropmap — home (product page, front-end prototype)
+   QR code = product, £20 each, add to basket, checkout several at once
+   ============================================================ */
+const TRACK_DOMAIN=window.location.host;
+const PRICE=20;
+const $=s=>document.querySelector(s);
+
+/* ---- routing ---- */
+const VIEWS=['home','login','about'];
+function route(){
+  let h=location.hash.replace(/^#\/?/,'')||'home';
+  if(h==='demo'){
+    location.replace('/heatmap.html?demo=1');
+    return;
+  }
+  if(h==='login'){
+    location.replace('/heatmap.html');
+    return;
+  }
+  if(h==='legal-terms'||h==='legal-privacy') h='home';
+  if(!VIEWS.includes(h)) h='home';
+  VIEWS.forEach(v=>$('#view-'+v).classList.toggle('active',v===h));
+  document.querySelectorAll('.nav-links a, .mobile-menu a').forEach(a=>{
+    if (a.hasAttribute('data-nav-dash') && a.classList.contains('nav-dash-live')) {
+      a.classList.remove('active');
+      return;
+    }
+    const href=a.getAttribute('href')||'';
+    const m=href.match(/#\/([a-z]+)/);
+    const isAuth=a.hasAttribute('data-nav-auth');
+    a.classList.toggle('active', !!(m && m[1]===h && (!isAuth || a.textContent.trim()==='Log in')));
+  });
+  if(h==='login'){ $('#loginForm').style.display=''; $('#loginDone').classList.remove('show'); }
+  closeMenu();
+  window.scrollTo({top:0,behavior:'auto'});
+}
+window.addEventListener('hashchange',route);
+
+/* ---- dashboard login: send magic link ---- */
+function isEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v||'').trim()); }
+if ($('#loginBtn')) $('#loginBtn').addEventListener('click', async ()=>{
+  const em=$('#loginEmail'), er=$('#loginErr');
+  if(!isEmail(em.value)){ er.classList.add('show'); em.focus(); return; }
+  er.classList.remove('show');
+  const btn=$('#loginBtn'); btn.disabled=true; btn.textContent='Sending…';
+  try{
+    const r = await fetch('/send_login.php',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email: em.value.trim()})
+    });
+    const data = await r.json().catch(()=>({}));
+    if (data.local_url || data.mail_preview) {
+      const box = $('#loginDone');
+      let extra = '';
+      if (data.local_url) extra += '<p style="margin:12px 0 0"><a href="'+data.local_url+'">Local: open dashboard</a></p>';
+      if (data.mail_preview) extra += '<p style="margin:8px 0 0"><a href="'+data.mail_preview+'" target="_blank">Local: preview email</a></p>';
+      box.insertAdjacentHTML('beforeend', extra);
+    }
+  }catch(e){}   // still show success on network error (do not reveal whether mail was sent)
+  btn.disabled=false; btn.textContent='Send login link';
+  $('#loginSent').textContent=em.value.trim();
+  $('#loginForm').style.display='none';
+  $('#loginDone').classList.add('show');
+});
+if ($('#loginEmail')) {
+  $('#loginEmail').addEventListener('input',()=>$('#loginErr').classList.remove('show'));
+  $('#loginEmail').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#loginBtn').click(); });
+}
+if ($('#loginRetry')) $('#loginRetry').addEventListener('click',e=>{
+  e.preventDefault();
+  $('#loginDone').classList.remove('show');
+  $('#loginForm').style.display='';
+  $('#loginEmail').value=''; $('#loginEmail').focus();
+});
+
+/* ---- hamburger ---- */
+const hb=$('#hamburger'),mm=$('#mobileMenu');
+function closeMenu(){
+  if(!mm||!hb) return;
+  mm.classList.remove('open');
+  hb.setAttribute('aria-expanded','false');
+}
+
+/* ---- validate: URL or UK phone ---- */
+function ukPhoneE164(raw){
+  const s=(raw||'').trim();
+  if(!s) return null;
+  if(/[a-z]/i.test(s) && s.includes('.')) return null;
+  const digits=s.replace(/\D/g,'');
+  if(!digits) return null;
+  let nat=digits;
+  if(nat.startsWith('44') && nat.length>=12) nat=nat.slice(2);
+  else if(nat.startsWith('0')) nat=nat.slice(1);
+  if(!/^[1-9]\d{9}$/.test(nat)) return null;
+  return '+44'+nat;
+}
+function formatUkPhone(e164){
+  const n='0'+String(e164||'').replace(/^\+44/,'');
+  const m=n.match(/^(07\d{3})(\d{3})(\d{3})$/) || n.match(/^(0\d{4})(\d{6})$/) || n.match(/^(0\d{3})(\d{3})(\d{4})$/);
+  return m ? m.slice(1).join(' ') : n;
+}
+function parseTarget(raw){
+  const s=(raw||'').trim();
+  if(!s) return null;
+  if(/^tel:/i.test(s)){
+    const p=ukPhoneE164(s.slice(4));
+    return p ? {kind:'tel', href:'tel:'+p, label:formatUkPhone(p)} : null;
+  }
+  const phone=ukPhoneE164(s);
+  if(phone) return {kind:'tel', href:'tel:'+phone, label:formatUkPhone(phone)};
+  let url=s;
+  if(!/^https?:\/\//i.test(url)) url='https://'+url;
+  try{
+    const u=new URL(url);
+    if(!u.hostname.includes('.')||u.hostname.length<4) return null;
+    const label=u.hostname+(u.pathname!=='/'?u.pathname:'');
+    return {kind:'url', href:u.href, label};
+  }catch(e){ return null;   }
+}
+function normPostcode(pc){
+  const s=(pc||'').toUpperCase().replace(/\s+/g,'');
+  const m=s.match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+  return m? m[1]+' '+m[2] : null;
+}
+function genId(){
+  return ('DM-'+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,5)).toUpperCase();
+}
+const today=()=>new Date().toISOString().slice(0,10);
+
+async function makeQR(text){
+  if(window.QRCode&&QRCode.toDataURL){
+    return await QRCode.toDataURL(text,{width:1024,margin:2,errorCorrectionLevel:'M',
+      color:{dark:'#111827',light:'#ffffff'}});
+  }
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=16&data='+encodeURIComponent(text);
+}
+
+/* ---- generate ---- */
+const urlInput=$('#urlInput'),nameInput=$('#nameInput'),pcInput=$('#pcInput'),radiusSel=$('#radiusSel');
+const urlErr=$('#urlErr'),nameErr=$('#nameErr'),pcErr=$('#pcErr');
+const result=$('#result'),genBtn=$('#genBtn');
+let current=null;   // current generated product
+
+async function generate(){
+  const t=parseTarget(urlInput.value);
+  if(!t){urlErr.classList.add('show');urlInput.focus();return;} urlErr.classList.remove('show');
+  const nm=(nameInput.value||'').trim();
+  if(!nm){nameErr.classList.add('show');nameInput.focus();return;} nameErr.classList.remove('show');
+  const pc=normPostcode(pcInput.value);
+  if(!pc){pcErr.classList.add('show');pcInput.focus();return;} pcErr.classList.remove('show');
+
+  const id=genId(),date=today(),radius=radiusSel.value;
+  const trackUrl=`https://${TRACK_DOMAIN}/s/${id}?d=${date}&_shop=${encodeURIComponent(nm)}&_to=${encodeURIComponent(t.href)}`;
+
+  genBtn.disabled=true; const lb=genBtn.textContent; genBtn.textContent='Generating…';
+  try{
+    const dataUrl=await makeQR(trackUrl);
+    current={id,date,radius,shop:nm,postcode:pc,
+             target:t.href,img:dataUrl,kind:t.kind};
+    $('#qrImg').src=dataUrl;
+    $('#mShop').textContent=nm;
+    $('#mId').textContent=id;
+    $('#mDate').textContent=date;
+    $('#mTarget').textContent=t.label;
+    $('#mRange').textContent=`Within ${radius} miles of ${pc}`;
+    if(t.kind==='tel'){
+      $('#qrNote').textContent='After checkout, print the QR code in the most visible place on the menu. Customers scan, confirm they are in the delivery area, then see a Call button. Scans still count in the dashboard so you can see which leaflets work.';
+      $('#testLink').textContent='📞 Preview the customer call page';
+      $('#testLink').href='/s.php?code='+encodeURIComponent(id)+'&_shop='+encodeURIComponent(nm)+'&_to='+encodeURIComponent(t.href);
+      $('#testNote').textContent='Scan the preview on a phone to check the number, then buy';
+    }else{
+      $('#qrNote').textContent='After checkout, send this QR code to the printer making your leaflets and put it in the most visible place on the menu. Customers scan it to reach your website. You can check scan rates and conversion by drop area in the dashboard at any time — so you can win more customers with fewer, better-targeted leaflets.';
+      $('#testLink').textContent='🔗 Test your website';
+      $('#testLink').href=t.href;
+      $('#testNote').textContent='Click first to confirm the website loads, then buy if you are happy';
+    }
+    $('#addedMsg').classList.remove('show');
+    result.classList.add('show');
+    requestAnimationFrame(()=>result.scrollIntoView({behavior:'smooth',block:'nearest'}));
+  }catch(e){
+    urlErr.textContent='Could not generate the QR code. Please try again.'; urlErr.classList.add('show');
+  }finally{ genBtn.disabled=false; genBtn.textContent=lb; }
+}
+genBtn.addEventListener('click',generate);
+[urlInput,nameInput,pcInput].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')generate();}));
+urlInput.addEventListener('input',()=>urlErr.classList.remove('show'));
+nameInput.addEventListener('input',()=>nameErr.classList.remove('show'));
+pcInput.addEventListener('input',()=>pcErr.classList.remove('show'));
+
+/* ---- basket ---- */
+function renderCart(){ if (window.cwCart) window.cwCart.render(); }
+function openDrawer(){ if (window.cwCart) window.cwCart.open(); }
+$('#addBtn').addEventListener('click',()=>{
+  if(!current) return;
+  if(window.cwCart && window.cwCart.has(current.id)) { $('#addedMsg').classList.add('show'); return; }
+  if(window.cwCart) window.cwCart.add(current);
+  $('#addedMsg').classList.add('show');
+});
+$('#buyBtn').addEventListener('click',()=>{
+  if(current && window.cwCart && !window.cwCart.has(current.id)) window.cwCart.add(current);
+  openDrawer();
+});
+
+route();
+</script>
+<script src="/legal.js"></script>
+</body>
+</html>

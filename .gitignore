@@ -1,0 +1,23 @@
+.DS_Store
+.envrc
+
+# Secrets (only the example file is committed)
+.env
+.env.*
+!.env.example
+gmail_service_account.json
+*service_account*.json
+*.pem
+*.key
+
+# Database dumps (only the schema is committed)
+*.sql
+*.sql.gz
+!sql/schema.sql
+
+*.log
+public/_mail_out/
+
+# Local by Flywheel leftovers (not for GitHub)
+public/wp-admin/
+public/wp-includes/
