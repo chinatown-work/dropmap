@@ -1,6 +1,6 @@
 # Dropmap
 
-**Version 0.1.0** (early release)
+**Version 0.1.1** (early release)
 
 Open-source, self-hosted QR tracking for takeaway leaflets.
 
@@ -110,6 +110,24 @@ config/          .env, database.php, algo/insights.php
 sql/schema.sql   empty tables only
 ```
 
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please do not report it in a public issue.
+
+## Running your own instance
+
+If you deploy Dropmap, you operate that instance and are responsible for it. In particular:
+
+- Follow the data protection laws that apply to you, such as the UK GDPR. Dropmap stores owner email addresses, postcodes, drop locations and browser user agents.
+- Replace the sample terms and privacy text in `public/legal.js` with your own.
+- Follow the terms of any third-party services your instance uses, including postcodes.io, goQR.me (`api.qrserver.com`), Google Fonts, jsDelivr and Stripe.
+
 ## License
 
-MIT. No customer data or API keys are included.
+Copyright (c) 2026 Chinatown Work Ltd. Released under the [MIT License](LICENSE).
+
+No customer data or API keys are included.
+
+### Name and logo
+
+The MIT License covers the code. It does not grant rights to the Chinatown Work name or logo. You are welcome to say that your project is based on Dropmap, but please do not present a fork or hosted instance as official or endorsed by Chinatown Work Ltd.
